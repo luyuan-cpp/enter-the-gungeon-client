@@ -1,0 +1,13 @@
+{
+  "name": "LingChong.Runtime",
+  "rootNamespace": "LingChong",
+  "references": [
+    "UnityEngine.UI",
+    "Unity.TextMeshPro"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

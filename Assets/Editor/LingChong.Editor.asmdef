@@ -1,0 +1,14 @@
+{
+  "name": "LingChong.Editor",
+  "rootNamespace": "LingChong.Editor",
+  "references": [
+    "LingChong.Runtime"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "autoReferenced": true
+}

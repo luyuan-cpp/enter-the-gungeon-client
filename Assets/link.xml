@@ -1,0 +1,4 @@
+<linker>
+  <!-- Preserve only our runtime DTOs/bridge callbacks so UnityEngine.UI & TMP strip aggressively under High stripping -->
+  <assembly fullname="LingChong.Runtime" preserve="all" />
+</linker>

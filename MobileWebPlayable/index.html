@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+<title>灵铳镇地宫 · 手游多人联机试玩版</title>
+<style>
+  :root {
+    --jade: #1e6b5c;
+    --jade-dark: #103730;
+    --gold: #f5c85b;
+    --vermilion: #d93b2b;
+    --cream: #fff6e3;
+    --panel: rgba(16, 42, 38, 0.88);
+  }
+  * { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #141a1a; font-family: "Microsoft YaHei", "PingFang SC", sans-serif; color: var(--cream); }
+  #gameCanvas { display: block; width: 100vw; height: 100vh; }
+
+  /* Lobby Overlay */
+  .overlay {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(22,55,48,0.84), rgba(10,18,18,0.94));
+    z-index: 30; padding: 14px; overflow-y: auto;
+  }
+  .hidden { display: none !important; }
+  .card {
+    width: min(760px, 96vw); background: var(--panel); border: 2px solid var(--gold);
+    border-radius: 18px; padding: 18px 20px; box-shadow: 0 14px 40px rgba(0,0,0,0.55);
+  }
+  .title-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: clamp(20px, 3.6vw, 30px); color: var(--gold); letter-spacing: 2px; }
+  .tag { font-size: 12px; padding: 4px 10px; border-radius: 999px; background: rgba(217,59,43,0.28); border: 1px solid var(--vermilion); color: #ffd4ce; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+  @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
+  .box { background: rgba(0,0,0,0.26); border: 1px solid rgba(245,200,91,0.35); border-radius: 12px; padding: 12px; }
+  .box h3 { margin: 0 0 8px; font-size: 14px; color: var(--gold); }
+  input, select {
+    width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid rgba(245,200,91,0.45);
+    background: rgba(10,24,22,0.9); color: var(--cream); font-size: 14px; margin-bottom: 8px; touch-action: auto;
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 10px 14px; border-radius: 10px; border: 1px solid var(--gold);
+    background: linear-gradient(180deg, #e04a36, #b1291b); color: #fff8e8; font-weight: 700;
+    font-size: 14px; cursor: pointer; width: 100%;
+  }
+  .btn.jade { background: linear-gradient(180deg, #288a75, #175c4e); }
+  .btn.gold { background: linear-gradient(180deg, #f3c85c, #c58c24); color: #241706; }
+  .btn.small { width: auto; padding: 6px 11px; font-size: 12px; }
+  .btn:active { transform: scale(0.97); }
+  .room-list { max-height: 120px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  .room-item { display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.06); padding: 6px 10px; border-radius: 8px; font-size: 12px; }
+  .status-msg { margin-top: 8px; font-size: 12px; color: #b7f5df; min-height: 16px; }
+
+  /* Top Mobile HUD */
+  #hudTop {
+    position: fixed; top: max(8px, env(safe-area-inset-top)); left: 10px; right: 10px;
+    display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(14, 38, 34, 0.84); border: 1.5px solid rgba(245,200,91,0.75);
+    border-radius: 12px; padding: 6px 10px; pointer-events: auto; backdrop-filter: blur(4px);
+  }
+  .bar-track { width: 136px; height: 10px; background: rgba(0,0,0,0.5); border-radius: 6px; overflow: hidden; margin-top: 3px; }
+  .bar-hp { height: 100%; background: linear-gradient(90deg, #3bd69c, #1fa374); transition: width 0.08s; }
+  .bar-fever { height: 100%; background: linear-gradient(90deg, #ff7e29, #ffd65a); transition: width 0.08s; }
+  .hud-center { text-align: center; flex: 1; max-width: 340px; margin: 0 8px; }
+  #bossBarWrap { margin-top: 5px; }
+  #bossBarTrack { width: 100%; height: 11px; background: rgba(0,0,0,0.65); border: 1px solid var(--gold); border-radius: 6px; overflow: hidden; }
+  #bossBarFill { height: 100%; background: linear-gradient(90deg, #e53935, #ff9800); width: 100%; transition: width 0.08s; }
+  #macroCallout { margin-top: 4px; font-size: 11px; color: #ffe7a3; text-shadow: 0 1px 3px #000; }
+
+  /* Mobile Dual-Stick Touch Layer */
+  #touchControls { position: fixed; inset: 0; pointer-events: none; z-index: 15; }
+  .stick-zone {
+    position: fixed; bottom: max(18px, env(safe-area-inset-bottom)); left: max(18px, env(safe-area-inset-left));
+    width: 132px; height: 132px; border-radius: 50%; pointer-events: auto;
+    background: radial-gradient(circle, rgba(245,200,91,0.12), rgba(16,42,38,0.45));
+    border: 2px solid rgba(245,200,91,0.55);
+  }
+  .stick-knob {
+    position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px;
+    border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe699, #c58922);
+    border: 2px solid #fff7de; box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+  }
+  .action-cluster {
+    position: fixed; bottom: max(16px, env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right));
+    width: 210px; height: 170px; pointer-events: none;
+  }
+  .act-btn {
+    position: absolute; border-radius: 50%; pointer-events: auto; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; font-weight: 800; color: #fff8e8;
+    border: 2px solid var(--gold); box-shadow: 0 6px 16px rgba(0,0,0,0.5); text-align: center; line-height: 1.1;
+  }
+  #btnFire { right: 4px; bottom: 4px; width: 88px; height: 88px; font-size: 16px; background: radial-gradient(circle, #ef533e, #a51f15); }
+  #btnRoll { right: 102px; bottom: 8px; width: 66px; height: 66px; font-size: 13px; background: radial-gradient(circle, #2ca187, #13594b); }
+  #btnWeapon { right: 10px; bottom: 102px; width: 60px; height: 60px; font-size: 11px; background: radial-gradient(circle, #d69c2f, #8f5c10); }
+  #btnRescue { right: 82px; bottom: 86px; width: 56px; height: 56px; font-size: 11px; background: radial-gradient(circle, #3c8dbc, #1f5375); }
+  #btnAutoAim { right: 148px; bottom: 84px; width: 52px; height: 52px; font-size: 10px; background: rgba(16,42,38,0.88); }
+
+  /* In-Run Spirit Shop Modal */
+  #shopModal {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    width: min(680px, 94vw); background: rgba(14, 36, 32, 0.95);
+    border: 2px solid var(--gold); border-radius: 16px; padding: 12px 14px; z-index: 25;
+  }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 8px; }
+  .shop-card { background: rgba(255,255,255,0.07); border: 1px solid rgba(245,200,91,0.45); border-radius: 10px; padding: 8px; font-size: 12px; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .shop-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+
+<!-- Lobby Overlay -->
+<div id="lobbyOverlay" class="overlay">
+  <div class="card">
+    <div class="title-row">
+      <h1>灵铳镇地宫 · 多人联机</h1>
+      <span class="tag">道家 Q 版 · 春节招财 · 0数值良心服</span>
+    </div>
+    <div class="grid">
+      <div class="box">
+        <h3>道友入场与极速开黑</h3>
+        <input id="nickInput" placeholder="输入道号（如：青莲道长）" value="灵铳道长" />
+        <input id="templateInput" placeholder="6位自定义PVE模板码（默认 STD001）" value="STD001" maxlength="6" />
+        <button class="btn" id="btnQuickMatch">⚡ 快速匹配 / 1键开黑（2~4人）</button>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn jade" id="btnTrialSkin">🧧 1局免费试穿新春锦衣</button>
+          <button class="btn gold" id="btnOpenShop">🏮 0数值良心阁/手记</button>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn jade" id="btnOpenWorkshop">🎛️ 自定义PVE工坊(6位码)</button>
+          <button class="btn gold" id="btnCelebrate">🧨 房间全队放招财爆竹</button>
+        </div>
+        <div class="status-msg" id="lobbyStatus">默认赠送0数值灵宠「招财小金蟾」· 支持手机双摇杆/自动锁敌与PC键鼠</div>
+      </div>
+      <div class="box">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <h3 style="margin:0;">在线联机房间（可多人同玩）</h3>
+          <button class="btn small jade" id="btnRefreshRooms">刷新</button>
+        </div>
+        <div class="room-list" id="roomList"></div>
+        <div style="display:flex;gap:6px;margin-top:8px;">
+          <input id="joinRoomInput" placeholder="输入房间ID直接加入" style="margin:0;" />
+          <button class="btn small gold" id="btnJoinRoom">加入</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;margin-top:10px;padding:8px;background:rgba(245,200,91,0.08);border-radius:10px;">
+          <img src="/art/pets/pet_fortune_toad_free.png" alt="招财小金蟾" style="width:46px;height:46px;object-fit:contain;" />
+          <img src="/art/pets/pet_auspicious_pixiu.png" alt="招财小貔貅" style="width:46px;height:46px;object-fit:contain;" />
+          <img src="/art/shop/bundle_spring_wealth_set.png" alt="8.5折礼盒" style="width:46px;height:46px;object-fit:contain;" />
+          <div style="font-size:11px;line-height:1.45;color:#ffe6a8;">
+            <b>Nano Banana 3 实装外观资产</b><br>全员送免费金蟾 · 0数值加成 (`combat_bonus=0`)
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Collapsible Ethical Shop & Never-Expiring Journal Panel -->
+    <div id="ethicalShopPanel" class="box hidden" style="margin-top:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">🏮 良心纯外观阁（0数值校验）& 永不过期游历手记</h3>
+        <div style="display:flex;gap:6px;">
+          <button class="btn small gold" id="btnQuoteBundle">8.5折缺口礼盒报价</button>
+          <button class="btn small jade" id="btnLoadJournal">刷新游历手记</button>
+          <button class="btn small" id="btnCloseShop">收起</button>
+        </div>
+      </div>
+      <div id="ethicalShopGrid" class="shop-grid" style="margin-top:8px;"></div>
+      <div id="journalStatusLine" style="margin-top:8px;font-size:12px;color:#b7f5df;"></div>
+    </div>
+
+    <!-- Collapsible Custom 6-Char PVE Workshop Panel -->
+    <div id="workshopPanel" class="box hidden" style="margin-top:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h3 style="margin:0;">🎛️ 玩家自定义 PVE 战术工坊（防刷上下界 + 6位分享码）</h3>
+        <button class="btn small" id="btnCloseWorkshop">收起</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-top:8px;font-size:12px;">
+        <label>模板名 <input id="tplName" value="招财爆竹进阶试炼" /></label>
+        <label>拟人AI性格
+          <select id="tplPersonality">
+            <option value="balanced">均衡博弈 (balanced)</option>
+            <option value="trickster" selected>虚晃假动作 (trickster)</option>
+            <option value="tactical">掩体风筝 (tactical)</option>
+            <option value="aggressive">狂暴压阵 (aggressive)</option>
+          </select>
+        </label>
+        <label>血量倍率 <span id="lblHp">1.15</span><input type="range" id="tplHp" min="0.6" max="2.5" step="0.05" value="1.15" /></label>
+        <label>移速倍率 <span id="lblSpd">1.05</span><input type="range" id="tplSpd" min="0.7" max="1.6" step="0.05" value="1.05" /></label>
+        <label>刷怪倍率 <span id="lblSpawn">1.10</span><input type="range" id="tplSpawn" min="0.6" max="2.0" step="0.05" value="1.10" /></label>
+        <label>假动作频率 <span id="lblFeint">0.55</span><input type="range" id="tplFeint" min="0.0" max="1.0" step="0.05" value="0.55" /></label>
+      </div>
+      <button class="btn gold" id="btnCreateCustom" style="margin-top:6px;">🎲 生成并锁定 6 位开黑分享码</button>
+    </div>
+  </div>
+</div>
+
+<!-- Top HUD -->
+<div id="hudTop" class="hidden">
+  <div class="hud-pill">
+    <div style="font-size:12px;font-weight:700;color:var(--gold);" id="hudPlayerName">灵铳道长</div>
+    <div style="font-size:11px;" id="hudHpText">HP 120/120</div>
+    <div class="bar-track"><div class="bar-hp" id="hudHpFill" style="width:100%"></div></div>
+    <div style="font-size:11px;margin-top:4px;color:#ffd87a;" id="hudWeaponCoins">符文机关灵铳 T1 · 铜钱 30</div>
+  </div>
+
+  <div class="hud-center">
+    <div class="hud-pill" style="display:inline-block;">
+      <div style="font-size:13px;font-weight:800;color:var(--gold);" id="hudRoomTitle">第 1/5 殿 · 红灯笼前廊</div>
+      <div style="font-size:11px;color:#b8f3e0;" id="hudRoomMeta">房间: - · 联机 1/4 · 连携 0</div>
+      <div class="bar-track" style="width:180px;margin:4px auto 0;"><div class="bar-fever" id="hudFeverFill" style="width:0%"></div></div>
+      <div id="bossBarWrap" class="hidden">
+        <div style="font-size:11px;color:#ffb4a2;font-weight:700;" id="bossNameText">镇宫年兽·招财机关王</div>
+        <div id="bossBarTrack"><div id="bossBarFill"></div></div>
+      </div>
+    </div>
+    <div id="macroCallout"></div>
+  </div>
+
+  <div class="hud-pill" style="text-align:right;">
+    <div style="font-size:11px;color:#ffd87a;" id="hudTeammates">队友在线</div>
+    <button class="btn small jade" id="btnCopyRoom" style="margin-top:4px;">复制房号邀请</button>
+  </div>
+</div>
+
+<!-- Mobile Touch Controls -->
+<div id="touchControls" class="hidden">
+  <div class="stick-zone" id="leftStick"><div class="stick-knob" id="leftKnob"></div></div>
+  <div class="action-cluster">
+    <div class="act-btn" id="btnFire">开火<br><span style="font-size:10px;font-weight:400;">拖曳瞄准</span></div>
+    <div class="act-btn" id="btnRoll">翻滚<br><span style="font-size:10px;font-weight:400;">无敌帧</span></div>
+    <div class="act-btn" id="btnWeapon">切枪<br><span style="font-size:10px;" id="btnWeaponElem">火</span></div>
+    <div class="act-btn" id="btnRescue">救援</div>
+    <div class="act-btn" id="btnAutoAim">锁敌<br>开</div>
+  </div>
+</div>
+
+<!-- Intermission In-Run Spirit Shop -->
+<div id="shopModal" class="hidden">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <div style="font-weight:800;color:var(--gold);font-size:15px;">🏮 局内灵商铺（本殿已清，花金币立刻变强）</div>
+    <div style="font-size:12px;color:#9ef5d8;" id="shopCountdown">自动进入下一殿: 20s</div>
+  </div>
+  <div class="shop-grid" id="shopOffersGrid"></div>
+  <div class="shop-actions">
+    <button class="btn small jade" id="btnShopReroll">🎲 重随法宝 (15铜钱)</button>
+    <button class="btn small" id="btnUseAltar">⛩️ 招财祭坛 (-25血换+55铜钱)</button>
+    <button class="btn small jade" id="btnSoloSuspend">💾 单人云暂存</button>
+    <button class="btn small gold" id="btnNextRoom">🚪 立即进入下一殿</button>
+  </div>
+</div>
+
+<!-- Settlement Overlay -->
+<div id="resultOverlay" class="overlay hidden">
+  <div class="card" style="max-width:460px;text-align:center;">
+    <h1 id="resultTitle">镇宫大捷！</h1>
+    <p id="resultSummary" style="font-size:14px;line-height:1.7;"></p>
+    <button class="btn gold" id="btnBackLobby">返回开黑大厅（再来一局）</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const PLATFORM_API = new URLSearchParams(location.search).get('platform') || (location.protocol + '//' + location.hostname + ':8080');
+  const BATTLE_HTTP = location.origin.startsWith('http') ? location.origin : 'http://127.0.0.1:8090';
+  const BATTLE_WS_BASE = BATTLE_HTTP.replace(/^http/, 'ws');
+
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Load Nano Banana 3 assets (all backed by .generation.json provenance receipts)
+  const imgs = {};
+  for (const [k, src] of Object.entries({
+    bg: '/art/ui/dungeon_red_lantern_corridor_bg.png',
+    hero: '/art/characters/daoist_gunner_spirit_gun.png',
+    boss: '/art/characters/boss_nian_wealth_automaton.png',
+    petToad: '/art/pets/pet_fortune_toad_free.png',
+    petPixiu: '/art/pets/pet_auspicious_pixiu.png',
+    bundle: '/art/shop/bundle_spring_wealth_set.png',
+    vfx: '/art/vfx/firecracker_barrage_sprites.png',
+  })) {
+    const im = new Image();
+    im.src = src;
+    imgs[k] = im;
+  }
+
+  // GameDev Skills Dim 5: Web Audio procedural Daoist/Firecracker SFX with ±4% pitch jitter + burst ducking
+  let audioCtx = null, masterGain = null;
+  function playSfx(freq, dur, kind) {
+    try {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        audioCtx = new AC();
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = 0.22;
+        masterGain.connect(audioCtx.destination);
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      const jitter = 1 + (Math.random() * 0.08 - 0.04); // ±4% random pitch variation
+      osc.type = kind === 'boom' ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(freq * jitter, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq * 0.45 * jitter), audioCtx.currentTime + dur);
+      g.gain.setValueAtTime(0.35, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      osc.connect(g); g.connect(masterGain);
+      osc.start(); osc.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+
+  const enemyPrevHp = new Map();
+  const enemyFlashUntil = new Map();
+
+  let accountId = localStorage.getItem('lc_acc_id') || ('mob_' + Math.random().toString(36).slice(2, 10));
+  localStorage.setItem('lc_acc_id', accountId);
+
+  let ws = null;
+  let latestSnap = null;
+  let currentRoomId = '';
+  let inputSeq = 0;
+  let trauma = 0;
+  let popups = [];
+  let seenEvents = new Set();
+
+  const inputState = {
+    moveX: 0, moveY: 0, aimX: 0, aimY: 0,
+    fire: false, dodgeRoll: false, rescue: false, autoAim: true,
+    keys: {}
+  };
+
+  function setStatus(msg) { document.getElementById('lobbyStatus').textContent = msg; }
+
+  async function apiPost(base, path, body) {
+    const r = await fetch(base + path, {
+      method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)
+    });
+    return r.json();
+  }
+
+  async function ensureLogin() {
+    const nick = document.getElementById('nickInput').value.trim() || '灵铳道长';
+    const res = await apiPost(PLATFORM_API, '/api/auth/login', {
+      account_id: accountId, nickname: nick, platform: 'mobile'
+    });
+    if (!res.ok) throw new Error(res.error || '登录失败');
+    accountId = res.account_id;
+    return res;
+  }
+
+  async function refreshRooms() {
+    const el = document.getElementById('roomList');
+    try {
+      const r = await fetch(BATTLE_HTTP + '/battle/rooms');
+      const data = await r.json();
+      if (!data.ok || !data.rooms || data.rooms.length === 0) {
+        el.innerHTML = '<div style="font-size:12px;opacity:.75;">暂无公开房间，点左侧「快速匹配」秒建新房！</div>';
+        return;
+      }
+      el.innerHTML = data.rooms.map(rm => `
+        <div class="room-item">
+          <span><b>${rm.room_id}</b> · 第${rm.wave}/${rm.max_waves}殿 · 码:${rm.template_code} (${rm.player_count}/${rm.max_players}人)</span>
+          <button class="btn small gold" onclick="window.__joinRoom('${rm.room_id}')">加入</button>
+        </div>
+      `).join('');
+    } catch (e) {
+      el.innerHTML = '<div style="font-size:12px;color:#ffb4a2;">房间列表暂不可用</div>';
+    }
+  }
+
+  async function joinRoomById(roomId) {
+    try {
+      await ensureLogin();
+      const tk = await apiPost(PLATFORM_API, '/api/battle/join-ticket', {
+        account_id: accountId, room_id: roomId, role: 'member'
+      });
+      if (!tk.ok) return setStatus('获取票据失败: ' + tk.error);
+      connectWS(roomId, tk.ticket);
+    } catch (e) { setStatus('加入失败: ' + e.message); }
+  }
+  window.__joinRoom = joinRoomById;
+
+  document.getElementById('btnQuickMatch').onclick = async () => {
+    try {
+      setStatus('正在匹配联机地宫小队...');
+      await ensureLogin();
+      const tpl = document.getElementById('templateInput').value.trim().toUpperCase() || 'STD001';
+      const qm = await apiPost(PLATFORM_API, '/api/battle/quickmatch', {
+        account_id: accountId, max_players: 4, template_code: tpl, theme_id: 'theme_red_lantern_hall'
+      });
+      if (!qm.ok) return setStatus('匹配失败: ' + qm.error);
+      connectWS(qm.room_id, qm.ticket);
+    } catch (e) { setStatus('连接平台服失败，请确认双服已启动: ' + e.message); }
+  };
+
+  document.getElementById('btnTrialSkin').onclick = async () => {
+    try {
+      await ensureLogin();
+      const res = await apiPost(PLATFORM_API, '/api/shop/trial', {
+        account_id: accountId, sku_id: 'skin_daoist_spring_robe'
+      });
+      setStatus(res.ok ? '已开启「新春锦衣」1局免费试穿（结算自动回收，0数值加成）！' : ('试穿失败: ' + res.error));
+    } catch (e) { setStatus(e.message); }
+  };
+
+  document.getElementById('btnOpenShop').onclick = async () => {
+    const panel = document.getElementById('ethicalShopPanel');
+    panel.classList.toggle('hidden');
+    if (!panel.classList.contains('hidden')) await loadEthicalShop();
+  };
+  document.getElementById('btnCloseShop').onclick = () => document.getElementById('ethicalShopPanel').classList.add('hidden');
+  document.getElementById('btnOpenWorkshop').onclick = () => document.getElementById('workshopPanel').classList.toggle('hidden');
+  document.getElementById('btnCloseWorkshop').onclick = () => document.getElementById('workshopPanel').classList.add('hidden');
+
+  for (const [inp, lbl] of [['tplHp','lblHp'],['tplSpd','lblSpd'],['tplSpawn','lblSpawn'],['tplFeint','lblFeint']]) {
+    document.getElementById(inp).oninput = (e) => { document.getElementById(lbl).textContent = Number(e.target.value).toFixed(2); };
+  }
+
+  async function loadEthicalShop() {
+    try {
+      await ensureLogin();
+      const r = await fetch(PLATFORM_API + '/api/shop/catalog?platform=pc');
+      const cat = await r.json();
+      const grid = document.getElementById('ethicalShopGrid');
+      grid.innerHTML = (cat.skus || []).slice(0, 6).map(s => `
+        <div class="shop-card">
+          <div style="display:flex;gap:8px;align-items:center;">
+            <img src="${s.preview_art_path || '/art/shop/bundle_spring_wealth_set.png'}" style="width:42px;height:42px;object-fit:contain;" />
+            <div><b style="color:var(--gold)">${s.name}</b><div style="font-size:11px;opacity:.8;">战力加成: +${s.combat_bonus} · ${s.price_cents === 0 ? '全员免费' : ('¥' + (s.price_cents/100).toFixed(0))}</div></div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            ${s.trial_eligible ? `<button class="btn small jade" onclick="window.__trialSku('${s.id}')">1局试穿</button>` : ''}
+            ${s.price_cents > 0 ? `<button class="btn small gold" onclick="window.__buySku('${s.id}')">直购</button>` : '<span class="tag">已赠送</span>'}
+          </div>
+        </div>
+      `).join('');
+      await loadJournal();
+    } catch (e) { setStatus('加载良心阁失败: ' + e.message); }
+  }
+
+  async function loadJournal() {
+    const r = await fetch(PLATFORM_API + '/api/journal/state?account_id=' + encodeURIComponent(accountId));
+    const j = await r.json();
+    if (j.ok) {
+      document.getElementById('journalStatusLine').innerHTML =
+        `📖 <b>永不过期游历手记</b> · 当前卷: ${j.active_volume_id} · Lv.${j.level} (经验 ${j.journal_exp}) · 永不赛季清零 ` +
+        `<button class="btn small jade" onclick="window.__claimJournal('${j.active_volume_id}', ${j.level})">领免费轨奖励</button>`;
+    }
+  }
+  window.__trialSku = async (skuId) => {
+    const res = await apiPost(PLATFORM_API, '/api/shop/trial', { account_id: accountId, sku_id: skuId });
+    setStatus(res.ok ? `已开启 ${skuId} 1局免费试穿（结算自动回收）` : res.error);
+  };
+  window.__buySku = async (skuId) => {
+    const res = await apiPost(PLATFORM_API, '/api/shop/buy', { account_id: accountId, sku_id: skuId });
+    setStatus(res.ok ? `已入手纯外观 ${skuId}（combat_bonus == 0）` : res.error);
+  };
+  window.__claimJournal = async (volId, lvl) => {
+    const res = await apiPost(PLATFORM_API, '/api/journal/claim', { account_id: accountId, volume_id: volId, level: lvl, track: 'free' });
+    setStatus(res.ok ? `领取游历手记 Lv.${lvl} 免费轨 +${res.reward_coins} 铜钱！` : ('手记提示: ' + res.error));
+    await loadJournal();
+  };
+  document.getElementById('btnLoadJournal').onclick = loadJournal;
+  document.getElementById('btnQuoteBundle').onclick = async () => {
+    await ensureLogin();
+    const q = await apiPost(PLATFORM_API, '/api/shop/bundle/quote', { account_id: accountId, bundle_id: 'bundle_spring_wealth_set' });
+    setStatus(q.ok ? `8.5折缺口礼盒报价：缺 ${q.missing_sku_ids.length} 件，原价 ¥${(q.original_cents/100).toFixed(0)} → 折后 ¥${(q.final_price_cents/100).toFixed(2)}` : ('报价: ' + q.error));
+  };
+  document.getElementById('btnCelebrate').onclick = async () => {
+    await ensureLogin();
+    const res = await apiPost(PLATFORM_API, '/api/social/celebrate', { account_id: accountId, room_id: currentRoomId || 'lobby', prop_id: 'prop_spring_firecrackers' });
+    if (res.ok) {
+      playSfx(420, 0.22, 'boom');
+      setStatus(`🧨 迎财爆竹全队共享点燃！（0战力加成，本周剩余 ${res.weekly_remaining} 次）`);
+    } else setStatus('庆典道具: ' + res.error);
+  };
+
+  document.getElementById('btnCreateCustom').onclick = async () => {
+    try {
+      await ensureLogin();
+      const res = await apiPost(PLATFORM_API, '/api/pve/templates', {
+        creator_id: accountId,
+        name: document.getElementById('tplName').value.trim() || '招财爆竹进阶试炼',
+        personality: document.getElementById('tplPersonality').value,
+        enemy_hp_scale: Number(document.getElementById('tplHp').value),
+        enemy_speed_scale: Number(document.getElementById('tplSpd').value),
+        spawn_rate_scale: Number(document.getElementById('tplSpawn').value),
+        feint_frequency: Number(document.getElementById('tplFeint').value),
+        enable_llm: true,
+        enable_easter_egg: true
+      });
+      if (res.ok) {
+        document.getElementById('templateInput').value = res.code;
+        setStatus(`已生成 6 位分享码「${res.code}」（防刷倍率 ${res.reward_cap_ratio}x），发给好友即可一键同房开黑！`);
+      }
+    } catch (e) { setStatus(e.message); }
+  };
+
+  document.getElementById('btnRefreshRooms').onclick = refreshRooms;
+  document.getElementById('btnJoinRoom').onclick = () => {
+    const id = document.getElementById('joinRoomInput').value.trim();
+    if (id) joinRoomById(id);
+  };
+  document.getElementById('btnCopyRoom').onclick = () => {
+    if (navigator.clipboard && currentRoomId) navigator.clipboard.writeText(currentRoomId);
+    document.getElementById('btnCopyRoom').textContent = '已复制: ' + currentRoomId;
+    setTimeout(() => document.getElementById('btnCopyRoom').textContent = '复制房号邀请', 1800);
+  };
+  document.getElementById('btnBackLobby').onclick = () => {
+    if (ws) { ws.close(); ws = null; }
+    latestSnap = null;
+    document.getElementById('resultOverlay').classList.add('hidden');
+    document.getElementById('hudTop').classList.add('hidden');
+    document.getElementById('touchControls').classList.add('hidden');
+    document.getElementById('shopModal').classList.add('hidden');
+    document.getElementById('lobbyOverlay').classList.remove('hidden');
+    refreshRooms();
+  };
+
+  function sendCmd(obj) {
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(obj));
+  }
+
+  function connectWS(roomId, ticket) {
+    currentRoomId = roomId;
+    seenEvents.clear();
+    popups = [];
+    ws = new WebSocket(`${BATTLE_WS_BASE}/ws?room_id=${encodeURIComponent(roomId)}&ticket=${encodeURIComponent(ticket)}`);
+    ws.onopen = () => {
+      document.getElementById('lobbyOverlay').classList.add('hidden');
+      document.getElementById('hudTop').classList.remove('hidden');
+      document.getElementById('touchControls').classList.remove('hidden');
+    };
+    ws.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'snapshot') {
+        latestSnap = msg;
+        syncHudFromSnapshot(msg);
+      }
+    };
+    ws.onclose = () => {
+      if (latestSnap && latestSnap.status === 'running') {
+        setStatus('连接已断开，可重新加入房号 ' + currentRoomId + ' 断线重连');
+      }
+    };
+  }
+
+  function syncHudFromSnapshot(s) {
+    const me = (s.players || []).find(p => p.account_id === accountId);
+    if (me) {
+      document.getElementById('hudPlayerName').textContent = `${me.nickname}${me.downed ? ' (倒地待救)' : ''}`;
+      document.getElementById('hudHpText').textContent = `HP ${Math.ceil(me.hp)}/${me.max_hp}${me.shield > 0 ? ' · 盾 ' + Math.ceil(me.shield) : ''}`;
+      document.getElementById('hudHpFill').style.width = `${Math.max(0, Math.min(100, (me.hp / me.max_hp) * 100))}%`;
+      document.getElementById('hudWeaponCoins').textContent = `${me.weapon_name} T${me.weapon_tier} · 铜钱 ${me.coins}`;
+      const elemMap = { fire: '火', metal: '金', thunder: '雷', jade: '玉' };
+      document.getElementById('btnWeaponElem').textContent = elemMap[me.element] || me.element;
+      document.getElementById('btnRoll').style.opacity = me.roll_cooldown_ratio > 0 ? '0.55' : '1';
+    }
+    document.getElementById('hudRoomTitle').textContent = `第 ${s.wave}/${s.max_waves} 殿 · ${s.room_name}`;
+    document.getElementById('hudRoomMeta').textContent = `房:${s.room_id} · 码:${s.template_code} · 连携:${s.synergy_count}${s.fever_active ? ' · 🔥FEVER!' : ''}`;
+    document.getElementById('hudFeverFill').style.width = s.fever_active ? '100%' : `${Math.min(100, (s.fever_combo / 8) * 100)}%`;
+    document.getElementById('hudTeammates').textContent = (s.players || []).map(p => `${p.nickname}:${Math.ceil(p.hp)}HP`).join(' | ');
+    document.getElementById('macroCallout').textContent = s.macro_callout ? `【双脑军师】${s.macro_callout}` : '';
+
+    const boss = (s.enemies || []).find(e => e.is_boss);
+    const bossWrap = document.getElementById('bossBarWrap');
+    if (boss) {
+      bossWrap.classList.remove('hidden');
+      document.getElementById('bossNameText').textContent = `${boss.name} · 阶段 ${boss.boss_phase}`;
+      document.getElementById('bossBarFill').style.width = `${Math.max(0, (boss.hp / boss.max_hp) * 100)}%`;
+    } else {
+      bossWrap.classList.add('hidden');
+    }
+
+    // Combat Events -> Popups, Hit SFX (±4% pitch jitter) & Trauma^2 Screen Shake
+    for (const ev of (s.events || [])) {
+      if (seenEvents.has(ev.id)) continue;
+      seenEvents.add(ev.id);
+      popups.push({ x: ev.x, y: ev.y, text: ev.text, kind: ev.kind, life: 1.35 });
+      if (ev.kind === 'barrel' || ev.kind === 'boss_phase') { trauma = Math.min(1, trauma + 0.6); playSfx(180, 0.28, 'boom'); }
+      else if (ev.kind === 'crit' || ev.kind === 'synergy' || ev.kind === 'fever') { trauma = Math.min(1, trauma + 0.35); playSfx(620, 0.14, 'ping'); }
+    }
+    // Track enemy HP deltas for white hit-flash trio
+    const nowMs = performance.now();
+    for (const e of (s.enemies || [])) {
+      const prev = enemyPrevHp.get(e.id);
+      if (prev !== undefined && e.hp < prev) {
+        enemyFlashUntil.set(e.id, nowMs + 110);
+      }
+      enemyPrevHp.set(e.id, e.hp);
+    }
+
+    // In-Run Spirit Shop during intermission
+    const shopEl = document.getElementById('shopModal');
+    if (s.phase === 'intermission') {
+      shopEl.classList.remove('hidden');
+      document.getElementById('shopCountdown').textContent = `走入北门或 ${Math.ceil(s.intermission_left)}s 后进入下一殿`;
+      const grid = document.getElementById('shopOffersGrid');
+      const key = JSON.stringify(s.shop_offers || []) + (me ? me.weapon_tier + '_' + me.coins : '');
+      if (grid.dataset.key !== key) {
+        grid.dataset.key = key;
+        grid.innerHTML = (s.shop_offers || []).map(o => {
+          const cost = o.kind === 'upgrade' && me ? 45 * me.weapon_tier : o.cost;
+          return `<div class="shop-card">
+            <div><b style="color:var(--gold)">${o.name}</b><div style="opacity:.85;margin-top:2px;">${o.desc}</div></div>
+            <div style="display:flex;gap:4px;">
+              <button class="btn small ${o.sold ? '' : 'gold'}" ${o.sold ? 'disabled' : ''} onclick="window.__shopBuy('${o.id}')">${o.sold ? '已购' : (cost + '铜钱')}</button>
+              ${o.kind === 'relic' && !o.sold ? `<button class="btn small jade" onclick="window.__shopSeal('${o.id}')">封印(10)</button>` : ''}
+            </div>
+          </div>`;
+        }).join('');
+      }
+    } else {
+      shopEl.classList.add('hidden');
+    }
+
+    // Victory / Defeat overlay
+    if (s.status === 'victory' || s.status === 'defeat') {
+      document.getElementById('resultOverlay').classList.remove('hidden');
+      document.getElementById('resultTitle').textContent = s.status === 'victory' ? '🎊 镇宫大捷 · 财神退散！' : '💀 小队覆没 · 再探地宫';
+      document.getElementById('resultSummary').innerHTML = (s.players || []).map(p =>
+        `${p.nickname}：击杀 <b>${p.kills}</b> · 收获铜钱 <b>${p.coins}</b> · 到达第 ${s.wave}/${s.max_waves} 殿`
+      ).join('<br>') + `<br>全队元素连携：<b>${s.synergy_count}</b> 次`;
+    }
+  }
+
+  window.__shopBuy = (id) => sendCmd({ type: 'shop_buy', shop_item_id: id });
+  window.__shopSeal = (id) => sendCmd({ type: 'shop_seal', seal_relic_id: id });
+  document.getElementById('btnShopReroll').onclick = () => sendCmd({ type: 'shop_reroll' });
+  document.getElementById('btnUseAltar').onclick = () => sendCmd({ type: 'use_altar' });
+  document.getElementById('btnSoloSuspend').onclick = async () => {
+    if (!currentRoomId) return;
+    const r = await fetch(`${BATTLE_HTTP}/battle/rooms/${encodeURIComponent(currentRoomId)}/suspend?account_id=${encodeURIComponent(accountId)}`);
+    const data = await r.json();
+    if (data.ok) {
+      await apiPost(PLATFORM_API, '/api/cloud/save', { account_id: accountId, slot_key: 'solo_latest', payload_json: JSON.stringify(data.suspend) });
+      popups.push({ x: 0, y: 0, text: '💾 已云端暂存当前进度！', kind: 'shop', life: 1.8 });
+    }
+  };
+  document.getElementById('btnNextRoom').onclick = () => sendCmd({ type: 'next_room' });
+
+  // Touch Left Move Joystick
+  const leftStick = document.getElementById('leftStick');
+  const leftKnob = document.getElementById('leftKnob');
+  let leftTouchId = null;
+  function updateLeftStick(clientX, clientY) {
+    const r = leftStick.getBoundingClientRect();
+    const dx = clientX - (r.left + r.width / 2);
+    const dy = clientY - (r.top + r.height / 2);
+    const maxR = r.width * 0.42;
+    const dist = Math.hypot(dx, dy);
+    const clamped = dist > maxR ? maxR / dist : 1;
+    const kx = dx * clamped, ky = dy * clamped;
+    leftKnob.style.transform = `translate(${kx}px, ${ky}px)`;
+    inputState.moveX = kx / maxR;
+    inputState.moveY = -(ky / maxR); // World +Y is Up
+  }
+  leftStick.addEventListener('pointerdown', e => { leftTouchId = e.pointerId; leftStick.setPointerCapture(e.pointerId); updateLeftStick(e.clientX, e.clientY); });
+  leftStick.addEventListener('pointermove', e => { if (e.pointerId === leftTouchId) updateLeftStick(e.clientX, e.clientY); });
+  const resetLeft = e => { if (e.pointerId === leftTouchId) { leftTouchId = null; leftKnob.style.transform = ''; inputState.moveX = 0; inputState.moveY = 0; } };
+  leftStick.addEventListener('pointerup', resetLeft);
+  leftStick.addEventListener('pointercancel', resetLeft);
+
+  // Touch Right Fire + Drag Aim Button
+  const btnFire = document.getElementById('btnFire');
+  let firePtr = null, fireOrigin = null;
+  btnFire.addEventListener('pointerdown', e => {
+    firePtr = e.pointerId; btnFire.setPointerCapture(e.pointerId);
+    fireOrigin = { x: e.clientX, y: e.clientY };
+    inputState.fire = true; inputState.aimX = 0; inputState.aimY = 0;
+  });
+  btnFire.addEventListener('pointermove', e => {
+    if (e.pointerId !== firePtr || !fireOrigin) return;
+    const dx = e.clientX - fireOrigin.x, dy = e.clientY - fireOrigin.y;
+    if (Math.hypot(dx, dy) > 14) {
+      const n = Math.hypot(dx, dy);
+      inputState.aimX = dx / n; inputState.aimY = -(dy / n);
+    }
+  });
+  const resetFire = e => { if (e.pointerId === firePtr) { firePtr = null; inputState.fire = false; inputState.aimX = 0; inputState.aimY = 0; } };
+  btnFire.addEventListener('pointerup', resetFire);
+  btnFire.addEventListener('pointercancel', resetFire);
+
+  document.getElementById('btnRoll').addEventListener('pointerdown', () => { inputState.dodgeRoll = true; });
+  document.getElementById('btnWeapon').addEventListener('pointerdown', () => sendCmd({ type: 'switch_weapon', weapon_index: -1 }));
+  document.getElementById('btnRescue').addEventListener('pointerdown', () => { inputState.rescue = true; });
+  document.getElementById('btnRescue').addEventListener('pointerup', () => { inputState.rescue = false; });
+  document.getElementById('btnAutoAim').addEventListener('pointerdown', () => {
+    inputState.autoAim = !inputState.autoAim;
+    document.getElementById('btnAutoAim').innerHTML = `锁敌<br>${inputState.autoAim ? '开' : '关'}`;
+    sendCmd({ type: 'auto_aim', auto_aim: inputState.autoAim });
+  });
+
+  // Desktop Keyboard + Mouse support
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT') return;
+    const k = e.key.toLowerCase();
+    inputState.keys[k] = true;
+    if (k === ' ') inputState.dodgeRoll = true;
+    if (k === 'q' || k === 'r') sendCmd({ type: 'switch_weapon', weapon_index: -1 });
+    if (k === 'e') inputState.rescue = true;
+  });
+  window.addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    inputState.keys[k] = false;
+    if (k === 'e') inputState.rescue = false;
+  });
+  canvas.addEventListener('mousedown', e => { if (e.button === 0) inputState.fire = true; if (e.button === 2) inputState.dodgeRoll = true; });
+  window.addEventListener('mouseup', e => { if (e.button === 0) inputState.fire = false; });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+  // 20Hz Input Pump
+  setInterval(() => {
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    let mx = inputState.moveX, my = inputState.moveY;
+    if (inputState.keys['w'] || inputState.keys['arrowup']) my = 1;
+    if (inputState.keys['s'] || inputState.keys['arrowdown']) my = -1;
+    if (inputState.keys['a'] || inputState.keys['arrowleft']) mx = -1;
+    if (inputState.keys['d'] || inputState.keys['arrowright']) mx = 1;
+    const mag = Math.hypot(mx, my);
+    if (mag > 1) { mx /= mag; my /= mag; }
+    sendCmd({
+      type: 'input', seq: ++inputSeq,
+      move_x: mx, move_y: my, aim_x: inputState.aimX, aim_y: inputState.aimY,
+      fire: inputState.fire || !!inputState.keys['j'],
+      dodge_roll: inputState.dodgeRoll, rescue: inputState.rescue
+    });
+    inputState.dodgeRoll = false;
+  }, 50);
+
+  // 60FPS Render Loop
+  function worldToScreen(wx, wy, rect) {
+    const sx = rect.x + ((wx + 16) / 32) * rect.w;
+    const sy = rect.y + ((10 - wy) / 20) * rect.h;
+    return [sx, sy];
+  }
+
+  function render() {
+    requestAnimationFrame(render);
+    const W = canvas.width, H = canvas.height;
+    ctx.fillStyle = '#121a1a';
+    ctx.fillRect(0, 0, W, H);
+
+    // Fit 16:10 arena cleanly inside viewport with trauma^2 screen shake
+    const aspect = 16 / 10;
+    let aw = W, ah = W / aspect;
+    if (ah > H) { ah = H; aw = H * aspect; }
+    let ox = (W - aw) / 2, oy = (H - ah) / 2;
+    if (trauma > 0) {
+      const sh = trauma * trauma * 14;
+      ox += (Math.random() * 2 - 1) * sh;
+      oy += (Math.random() * 2 - 1) * sh;
+      trauma = Math.max(0, trauma - 0.035);
+    }
+    const arena = { x: ox, y: oy, w: aw, h: ah };
+
+    if (imgs.bg && imgs.bg.complete) {
+      ctx.drawImage(imgs.bg, arena.x, arena.y, arena.w, arena.h);
+    } else {
+      ctx.fillStyle = '#2d3b38';
+      ctx.fillRect(arena.x, arena.y, arena.w, arena.h);
+    }
+
+    if (!latestSnap) return;
+    const unitPx = arena.w / 32;
+
+    // 1. Props (pillars, barrels, hazards, portal, spirit shop)
+    for (const pr of (latestSnap.props || [])) {
+      if (!pr.active) continue;
+      const [sx, sy] = worldToScreen(pr.x, pr.y, arena);
+      const rad = pr.radius * unitPx;
+      ctx.save();
+      if (pr.kind === 'pillar') {
+        ctx.fillStyle = 'rgba(42, 68, 62, 0.88)';
+        ctx.strokeStyle = '#f5c85b'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (pr.kind === 'firecracker_barrel') {
+        ctx.fillStyle = '#d93b2b'; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff5d6'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('爆竹', sx, sy + 4);
+      } else if (pr.kind === 'hazard_zone') {
+        ctx.fillStyle = 'rgba(255, 110, 40, 0.30)'; ctx.strokeStyle = '#ff9100'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      } else if (pr.kind === 'portal') {
+        ctx.fillStyle = 'rgba(60, 230, 180, 0.38)'; ctx.strokeStyle = '#7effd4'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('北门传送阵', sx, sy + 4);
+      } else if (pr.kind === 'spirit_shop') {
+        ctx.fillStyle = 'rgba(245, 200, 91, 0.28)'; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff3c4'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('灵商铺', sx, sy + 4);
+      } else if (pr.kind === 'fortune_altar') {
+        ctx.fillStyle = 'rgba(217, 59, 43, 0.35)'; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffe082'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('招财祭坛', sx, sy + 4);
+      }
+      ctx.restore();
+    }
+
+    // 2. Enemies & 3-Phase Boss (with Nano Banana 3 Boss Sprite, 3-layer grounded shadow & white hit-flash)
+    const nowDrawMs = performance.now();
+    for (const e of (latestSnap.enemies || [])) {
+      const [sx, sy] = worldToScreen(e.x, e.y, arena);
+      const r = (e.is_boss ? 1.85 : 0.85) * unitPx;
+      const flashing = (enemyFlashUntil.get(e.id) || 0) > nowDrawMs;
+      ctx.save();
+      // Grounded dark contact shadow (3-layer value separation)
+      ctx.fillStyle = 'rgba(0,0,0,0.42)';
+      ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.72, r * 0.85, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (e.is_boss && imgs.boss && imgs.boss.complete) {
+        const bSize = r * 2.3;
+        ctx.save();
+        ctx.translate(sx, sy);
+        if (flashing) ctx.scale(1.10, 0.90); // Hit squash
+        ctx.drawImage(imgs.boss, -bSize / 2, -bSize / 2, bSize, bSize);
+        if (flashing || e.exposed) {
+          ctx.globalCompositeOperation = 'source-atop';
+          ctx.fillStyle = flashing ? 'rgba(255,255,255,0.65)' : 'rgba(255,235,59,0.35)';
+          ctx.fillRect(-bSize / 2, -bSize / 2, bSize, bSize);
+        }
+        ctx.restore();
+      } else {
+        ctx.fillStyle = flashing ? '#ffffff' : (e.exposed ? '#ffeb3b' : '#c62828');
+        ctx.strokeStyle = e.exposed ? '#ffffff' : '#f5c85b';
+        ctx.lineWidth = e.exposed ? 4 : 2.5;
+        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // HP Bar & Name
+      const bw = r * 2.2;
+      ctx.fillStyle = 'rgba(0,0,0,0.65)';
+      ctx.fillRect(sx - bw / 2, sy - r - 12, bw, 6);
+      ctx.fillStyle = e.exposed ? '#ffee58' : '#ef5350';
+      ctx.fillRect(sx - bw / 2, sy - r - 12, bw * Math.max(0, e.hp / e.max_hp), 6);
+      ctx.fillStyle = '#fff8e1'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(e.exposed ? '破绽 +35%!' : (e.name || '傀儡'), sx, sy - r - 16);
+      if (e.element_mark) {
+        ctx.fillStyle = '#80ffe5'; ctx.fillText(`[${e.element_mark}]`, sx, sy + r + 13);
+      }
+      ctx.restore();
+    }
+
+    // 3. Players (Nano Banana 3 Hero + Grounded Shadow + 0-stat Auspicious Pet Toad/PiXiu)
+    for (const p of (latestSnap.players || [])) {
+      const [sx, sy] = worldToScreen(p.x, p.y, arena);
+      const size = 2.1 * unitPx;
+      ctx.save();
+      // Grounded shadow under player & companion pet
+      ctx.fillStyle = 'rgba(0,0,0,0.40)';
+      ctx.beginPath(); ctx.ellipse(sx, sy + size * 0.42, size * 0.36, size * 0.14, 0, 0, Math.PI * 2); ctx.fill();
+
+      // 0-stat Nano Banana 3 auspicious pet companion floating nearby
+      const petImg = p.pet_id === 'pet_auspicious_pixiu' ? imgs.petPixiu : imgs.petToad;
+      const petSize = size * 0.56;
+      const petBob = Math.sin(nowDrawMs * 0.006) * 3;
+      if (petImg && petImg.complete) {
+        ctx.drawImage(petImg, sx - size * 0.85, sy + size * 0.02 + petBob, petSize, petSize);
+      } else {
+        ctx.fillStyle = '#ffd54f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(sx - size * 0.55, sy + size * 0.25, unitPx * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+
+      // Dodge-roll Bagua protective spirit aura
+      if (p.invulnerable && imgs.vfx && imgs.vfx.complete) {
+        const vw = imgs.vfx.width / 2, vh = imgs.vfx.height / 2;
+        ctx.globalAlpha = 0.85;
+        ctx.drawImage(imgs.vfx, vw, vh, vw, vh, sx - size * 0.72, sy - size * 0.72, size * 1.44, size * 1.44);
+        ctx.globalAlpha = 1;
+      }
+
+      if (imgs.hero && imgs.hero.complete) {
+        ctx.save();
+        ctx.translate(sx, sy);
+        if (p.rolling) ctx.scale(1.16, 0.84); // 4-phase squash-stretch on dodge roll burst
+        if (p.facing_x < -0.1) ctx.scale(-1, 1);
+        if (p.downed) ctx.globalAlpha = 0.45;
+        ctx.drawImage(imgs.hero, -size / 2, -size / 2, size, size);
+        ctx.restore();
+      } else {
+        ctx.fillStyle = p.account_id === accountId ? '#26a69a' : '#42a5f5';
+        ctx.beginPath(); ctx.arc(sx, sy, unitPx * 0.75, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.fillStyle = p.account_id === accountId ? '#ffe082' : '#b2ebf2';
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(p.downed ? `${p.nickname}(待救援)` : p.nickname, sx, sy - size * 0.52);
+      ctx.restore();
+    }
+
+    // 4. Bullets (sliced from Nano Banana 3 VFX spritesheet)
+    for (const b of (latestSnap.bullets || [])) {
+      const [sx, sy] = worldToScreen(b.x, b.y, arena);
+      if (imgs.vfx && imgs.vfx.complete) {
+        const vw = imgs.vfx.width / 2, vh = imgs.vfx.height / 2;
+        const qx = b.owner_type === 'enemy' ? vw : (b.element === 'metal' ? 0 : vw);
+        const qy = 0;
+        const bs = (b.owner_type === 'enemy' ? 0.95 : 1.05) * unitPx;
+        ctx.drawImage(imgs.vfx, qx, qy, vw, vh, sx - bs / 2, sy - bs / 2, bs, bs);
+      } else {
+        ctx.fillStyle = b.owner_type === 'enemy' ? '#ff5252' : '#ffd54f';
+        ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // 5. Floating Combat Popups
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pop = popups[i];
+      pop.life -= 0.016;
+      pop.y += 0.03;
+      if (pop.life <= 0) { popups.splice(i, 1); continue; }
+      const [sx, sy] = worldToScreen(pop.x, pop.y, arena);
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, pop.life);
+      ctx.font = 'bold 15px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = pop.kind === 'synergy' ? '#7effd4' : (pop.kind === 'crit' ? '#ffee58' : '#ffab91');
+      ctx.strokeStyle = '#000'; ctx.lineWidth = 3;
+      ctx.strokeText(pop.text, sx, sy);
+      ctx.fillText(pop.text, sx, sy);
+      ctx.restore();
+    }
+  }
+
+  refreshRooms();
+  render();
+})();
+</script>
+</body>
+</html>
