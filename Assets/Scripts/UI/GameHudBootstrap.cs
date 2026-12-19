@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -30,7 +29,6 @@ namespace LingChong.UI
         [SerializeField] private Slider hpSlider;
         [SerializeField] private Slider feverSlider;
         [SerializeField] private Text macroCalloutText;
-        [SerializeField] private TMP_Text macroCalloutTmp;
 
         private Rect _lastSafeArea;
 
@@ -107,7 +105,6 @@ namespace LingChong.UI
             if (!string.IsNullOrEmpty(snap.macro_callout))
             {
                 if (macroCalloutText != null) macroCalloutText.text = snap.macro_callout;
-                if (macroCalloutTmp != null) macroCalloutTmp.text = snap.macro_callout;
             }
             if (hpSlider != null && snap.players != null)
             {

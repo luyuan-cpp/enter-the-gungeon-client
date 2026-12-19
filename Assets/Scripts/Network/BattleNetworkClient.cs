@@ -50,14 +50,20 @@ namespace LingChong.Network
             if (!string.IsNullOrEmpty(customPlatformUrl)) platformBaseUrl = customPlatformUrl;
             if (!string.IsNullOrEmpty(customBattleWsUrl)) battleWsBaseUrl = customBattleWsUrl;
 
-            // Enforce WSS/HTTPS strictly on WebGL / Mini-Game runtimes.
+            // Enforce WSS/HTTPS strictly on remote WebGL / Mini-Game origins (loopback 127.0.0.1/localhost allowed for local dev).
             if (_platform.Capabilities.RequireWssHttpsOnly)
             {
-                if (platformBaseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
+                if (!IsLoopbackUrl(platformBaseUrl) && platformBaseUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase))
                     platformBaseUrl = "https://" + platformBaseUrl.Substring("http://".Length);
-                if (battleWsBaseUrl.StartsWith("ws://", StringComparison.OrdinalIgnoreCase))
+                if (!IsLoopbackUrl(battleWsBaseUrl) && battleWsBaseUrl.StartsWith("ws://", StringComparison.OrdinalIgnoreCase))
                     battleWsBaseUrl = "wss://" + battleWsBaseUrl.Substring("ws://".Length);
             }
+        }
+
+        private static bool IsLoopbackUrl(string u)
+        {
+            if (string.IsNullOrEmpty(u)) return false;
+            return u.Contains("://127.0.0.1") || u.Contains("://localhost");
         }
 
         public string BuildBattleWebSocketUri(string roomId, string ticket)

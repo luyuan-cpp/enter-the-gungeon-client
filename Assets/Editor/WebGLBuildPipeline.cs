@@ -10,6 +10,7 @@ using UnityEditor.SceneManagement;
 using UnityEditor.U2D;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
 using UnityEngine.U2D;
 using UnityEngine.UI;
@@ -30,12 +31,23 @@ namespace LingChong.Editor
         public const long MaxInitialPackageBytes = 4L * 1024L * 1024L; // 4 MiB hard cap
         public const string MainScenePath = "Assets/Scenes/MainGame.unity";
         public const string MasterAtlasPath = "Assets/Atlases/LingChongMaster.spriteatlasv2";
+        public const string EntityMatPath = "Assets/Materials/DaoistEntityMat.mat";
+        public const string RenderPipelineAssetPath = "Assets/Materials/LingChong2DPipeline.asset";
 
         [MenuItem("LingChong/1. Bootstrap Fully-Wired Main Scene & Master SpriteAtlas")]
         public static void BootstrapMainSceneAndAtlas()
         {
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "Scenes"));
             Directory.CreateDirectory(Path.Combine(Application.dataPath, "Atlases"));
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Materials"));
+
+            var entityMat = AssetDatabase.LoadAssetAtPath<Material>(EntityMatPath);
+            if (entityMat == null)
+            {
+                var shader = Shader.Find("LingChong/DaoistSpriteHitFlashRim") ?? Shader.Find("Sprites/Default");
+                entityMat = new Material(shader);
+                AssetDatabase.CreateAsset(entityMat, EntityMatPath);
+            }
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -43,9 +55,10 @@ namespace LingChong.Editor
             var camGo = new GameObject("Main Camera");
             camGo.tag = "MainCamera";
             var cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
             cam.orthographic = true;
             cam.orthographicSize = 10.5f;
-            cam.backgroundColor = new Color(0.08f, 0.14f, 0.13f, 1f);
+            cam.backgroundColor = new Color(0.09f, 0.21f, 0.18f, 1f);
             camGo.AddComponent<AudioListener>();
             camGo.transform.position = new Vector3(0f, 0f, -10f);
 
@@ -84,18 +97,18 @@ namespace LingChong.Editor
                 new Vector2(0.02f, 0.55f), new Vector2(0.24f, 0.85f));
             var feverSlider = CreateSlider("TeamFeverSlider", topBar.transform, GameHudBootstrap.PaletteGoldTrim,
                 new Vector2(0.36f, 0.14f), new Vector2(0.64f, 0.36f));
-            var roomBannerText = CreateText("RoomBannerLabel", topBar.transform, "第 1/5 殿 · 红灯笼前廊",
+            var roomBannerText = CreateText("RoomBannerLabel", topBar.transform, "ROOM 1/5 - RED LANTERN CORRIDOR",
                 24, TextAnchor.MiddleCenter, GameHudBootstrap.PaletteGoldTrim, new Vector2(0.30f, 0.52f), new Vector2(0.70f, 0.92f));
-            var macroCalloutText = CreateText("MacroCalloutText", topBar.transform, "【双脑军师】严阵以待！",
+            var macroCalloutText = CreateText("MacroCalloutText", topBar.transform, "[AI STRATEGIST] READY",
                 16, TextAnchor.MiddleCenter, GameHudBootstrap.PaletteCreamText, new Vector2(0.30f, 0.36f), new Vector2(0.70f, 0.54f));
-            var weaponText = CreateText("WeaponLabel", topBar.transform, "符文机关灵铳 T1",
+            var weaponText = CreateText("WeaponLabel", topBar.transform, "SPIRIT GUN T1",
                 18, TextAnchor.MiddleLeft, GameHudBootstrap.PaletteCreamText, new Vector2(0.02f, 0.12f), new Vector2(0.24f, 0.48f));
-            var coinText = CreateText("CoinLabel", topBar.transform, "铜钱 30",
+            var coinText = CreateText("CoinLabel", topBar.transform, "COINS 30",
                 18, TextAnchor.MiddleRight, GameHudBootstrap.PaletteGoldTrim, new Vector2(0.76f, 0.52f), new Vector2(0.98f, 0.90f));
 
             var bossSlider = CreateSlider("BossHpSlider", hudRootGo.transform, GameHudBootstrap.PaletteVermilion,
                 new Vector2(0.26f, 0.80f), new Vector2(0.74f, 0.84f));
-            var bossNameText = CreateText("BossNameLabel", bossSlider.transform, "镇宫年兽·招财机关王",
+            var bossNameText = CreateText("BossNameLabel", bossSlider.transform, "BOSS: NIAN WEALTH AUTOMATON",
                 16, TextAnchor.MiddleCenter, GameHudBootstrap.PaletteCreamText, Vector2.zero, Vector2.one);
             bossSlider.gameObject.SetActive(false);
 
@@ -110,33 +123,33 @@ namespace LingChong.Editor
             var rightStickKnob = CreatePanel("RightStickKnob", rightStickBase.transform, GameHudBootstrap.PaletteCreamText,
                 new Vector2(0.32f, 0.32f), new Vector2(0.68f, 0.68f));
 
-            var btnRoll = CreateButton("RollButton", hudRootGo.transform, "翻滚", new Color(0.16f, 0.54f, 0.46f, 0.92f),
+            var btnRoll = CreateButton("RollButton", hudRootGo.transform, "ROLL", new Color(0.16f, 0.54f, 0.46f, 0.92f),
                 new Vector2(0.75f, 0.07f), new Vector2(0.83f, 0.20f));
             var dodgeFill = btnRoll.GetComponent<Image>();
-            var btnWeapon = CreateButton("WeaponButton", hudRootGo.transform, "切枪", GameHudBootstrap.PaletteGoldTrim,
+            var btnWeapon = CreateButton("WeaponButton", hudRootGo.transform, "GUN", GameHudBootstrap.PaletteGoldTrim,
                 new Vector2(0.86f, 0.29f), new Vector2(0.94f, 0.39f));
-            var btnAutoAim = CreateButton("AutoAimButton", hudRootGo.transform, "锁敌", GameHudBootstrap.PaletteJadeBg,
+            var btnAutoAim = CreateButton("AutoAimButton", hudRootGo.transform, "AUTO", GameHudBootstrap.PaletteJadeBg,
                 new Vector2(0.76f, 0.22f), new Vector2(0.84f, 0.32f));
 
             // 3C. Intermission Spirit Shop Bar (with Reroll / Fortune Altar / Next Room)
             var shopPanel = CreatePanel("SpiritShopPanel", hudRootGo.transform, GameHudBootstrap.PaletteJadeBg,
                 new Vector2(0.22f, 0.06f), new Vector2(0.72f, 0.22f));
-            var btnReroll = CreateButton("RerollButton", shopPanel.transform, "重随法宝(15)", new Color(0.16f, 0.54f, 0.46f, 1f),
+            var btnReroll = CreateButton("RerollButton", shopPanel.transform, "REROLL (15)", new Color(0.16f, 0.54f, 0.46f, 1f),
                 new Vector2(0.04f, 0.18f), new Vector2(0.32f, 0.82f));
-            var btnAltar = CreateButton("AltarButton", shopPanel.transform, "招财祭坛(-25血)", GameHudBootstrap.PaletteVermilion,
+            var btnAltar = CreateButton("AltarButton", shopPanel.transform, "ALTAR (-25HP)", GameHudBootstrap.PaletteVermilion,
                 new Vector2(0.36f, 0.18f), new Vector2(0.64f, 0.82f));
-            var btnNextRoom = CreateButton("NextRoomButton", shopPanel.transform, "进入下一殿", GameHudBootstrap.PaletteGoldTrim,
+            var btnNextRoom = CreateButton("NextRoomButton", shopPanel.transform, "NEXT ROOM", GameHudBootstrap.PaletteGoldTrim,
                 new Vector2(0.68f, 0.18f), new Vector2(0.96f, 0.82f));
             shopPanel.SetActive(false);
 
             // 3D. Lobby Overlay Panel (default active, gamepad-focused QuickMatch CTA)
             var lobbyPanel = CreatePanel("LobbyOverlayPanel", safeGo.transform, GameHudBootstrap.PaletteJadeBg,
                 new Vector2(0.22f, 0.20f), new Vector2(0.78f, 0.82f));
-            CreateText("LobbyTitle", lobbyPanel.transform, "灵铳镇地宫 · 多人联机",
+            CreateText("LobbyTitle", lobbyPanel.transform, "LINGCHONG DUNGEON CO-OP (2-4P)",
                 36, TextAnchor.MiddleCenter, GameHudBootstrap.PaletteGoldTrim, new Vector2(0.08f, 0.72f), new Vector2(0.92f, 0.92f));
-            var btnQuickMatch = CreateButton("QuickMatchButton", lobbyPanel.transform, "快速匹配 / 1键开黑（2~4人）",
+            var btnQuickMatch = CreateButton("QuickMatchButton", lobbyPanel.transform, "QUICK MATCH / 1-TAP CO-OP",
                 GameHudBootstrap.PaletteVermilion, new Vector2(0.18f, 0.36f), new Vector2(0.82f, 0.58f));
-            var lobbyStatusText = CreateText("LobbyStatusText", lobbyPanel.transform, "默认赠送0数值灵宠「招财小金蟾」· 准备就绪",
+            var lobbyStatusText = CreateText("LobbyStatusText", lobbyPanel.transform, "FREE 0-STAT GOLDEN TOAD PET READY",
                 20, TextAnchor.MiddleCenter, GameHudBootstrap.PaletteCreamText, new Vector2(0.08f, 0.12f), new Vector2(0.92f, 0.30f));
 
             // 4. Core Multiplayer Runtime Rig + COMPLETE SerializedObject wiring
@@ -151,6 +164,7 @@ namespace LingChong.Editor
             var lobbyFlow = rigGo.AddComponent<MobileLobbyFlow>();
 
             WireField(feelFeedback, "cameraRig", camGo.transform);
+            WireField(spriteCache, "sharedEntityMaterial", entityMat);
 
             WireField(hudBootstrap, "safeAreaRoot", safeGo.GetComponent<RectTransform>());
             WireField(hudBootstrap, "defaultGamepadSelected", btnQuickMatch.gameObject);
@@ -187,6 +201,14 @@ namespace LingChong.Editor
             WireField(lobbyFlow, "lobbyPanel", lobbyPanel);
             WireField(lobbyFlow, "hudRoot", hudRootGo);
             WireField(lobbyFlow, "statusText", lobbyStatusText);
+
+            var leftDrag = leftStickBase.AddComponent<VirtualStickDragHandler>();
+            WireField(leftDrag, "hud", dualStickHud);
+            var rightDrag = rightStickBase.AddComponent<VirtualStickDragHandler>();
+            WireField(rightDrag, "hud", dualStickHud);
+            var rightSo = new SerializedObject(rightDrag);
+            rightSo.FindProperty("isRightFireStick").boolValue = true;
+            rightSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Wire persistent UGUI button click listeners into scene YAML
             UnityEventTools.AddPersistentListener(btnQuickMatch.onClick, lobbyFlow.OnQuickMatchButtonClicked);
@@ -302,7 +324,12 @@ namespace LingChong.Editor
         [MenuItem("LingChong/2. Apply optimize-web Release Settings")]
         public static void ApplyWebReleaseSettings()
         {
+            EnsureBuiltInRenderPipelineEnabled();
             var target = NamedBuildTarget.WebGL;
+            // Pin OpenGLES3 (WebGL 2) for universal browser/Mini-Game compatibility
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.WebGL, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.WebGL, new[] { GraphicsDeviceType.OpenGLES3 });
+            PlayerSettings.runInBackground = true;
             PlayerSettings.SetIl2CppCodeGeneration(target, Il2CppCodeGeneration.OptimizeSize);
             PlayerSettings.SetManagedStrippingLevel(target, ManagedStrippingLevel.High);
             PlayerSettings.stripEngineCode = true;
@@ -316,6 +343,23 @@ namespace LingChong.Editor
             UnityEditor.WebGL.UserBuildSettings.codeOptimization = UnityEditor.WebGL.WasmCodeOptimization.DiskSizeLTO;
             AssetDatabase.SaveAssets();
             Debug.Log($"[WebGLBuildPipeline] Applied optimize-web release settings: il2cpp={PlayerSettings.GetIl2CppCodeGeneration(target)}, strip={PlayerSettings.GetManagedStrippingLevel(target)}, brotli={PlayerSettings.WebGL.compressionFormat}, wasm2023={PlayerSettings.WebGL.wasm2023}, codeOpt={UnityEditor.WebGL.UserBuildSettings.codeOptimization}");
+        }
+
+        private static void EnsureBuiltInRenderPipelineEnabled()
+        {
+            // Unity 7 requires an assigned ScriptableRenderPipeline (Built-In RP is no longer supported at runtime).
+            // Create and bind our ultra-lightweight LingChong2DRenderPipelineAsset so sprites + UGUI render with <2 KB overhead.
+            Directory.CreateDirectory(Path.Combine(Application.dataPath, "Materials"));
+            var rpAsset = AssetDatabase.LoadAssetAtPath<LingChong2DRenderPipelineAsset>(RenderPipelineAssetPath);
+            if (rpAsset == null)
+            {
+                rpAsset = ScriptableObject.CreateInstance<LingChong2DRenderPipelineAsset>();
+                AssetDatabase.CreateAsset(rpAsset, RenderPipelineAssetPath);
+            }
+            GraphicsSettings.defaultRenderPipeline = rpAsset;
+            QualitySettings.renderPipeline = rpAsset;
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[WebGLBuildPipeline] Bound lightweight SRP: defaultRenderPipeline={GraphicsSettings.defaultRenderPipeline?.name}, currentRenderPipeline={GraphicsSettings.currentRenderPipeline?.name}");
         }
 
         [MenuItem("LingChong/3. Build WebGL Release (<= 4 MiB Core Budget)")]
@@ -349,7 +393,24 @@ namespace LingChong.Editor
                 throw new Exception($"WebGL build failed: {report.summary.result} (errors={report.summary.totalErrors})");
             }
 
+            PatchWebGLIndexHtml(outDir);
             VerifyInitialPackageBudget(outDir);
+        }
+
+        private static void PatchWebGLIndexHtml(string webglOutDir)
+        {
+            var indexPath = Path.Combine(webglOutDir, "index.html");
+            if (!File.Exists(indexPath)) return;
+            var html = File.ReadAllText(indexPath);
+            html = html.Replace("<title>Unity Web Player | client</title>", "<title>灵铳镇地宫 · Unity WebGL</title>");
+            if (!html.Contains("webglContextAttributes"))
+            {
+                html = html.Replace(
+                    "streamingAssetsUrl: \"StreamingAssets\",",
+                    "streamingAssetsUrl: \"StreamingAssets\",\n        webglContextAttributes: { preserveDrawingBuffer: true },"
+                );
+            }
+            File.WriteAllText(indexPath, html);
         }
 
         public static long VerifyInitialPackageBudget(string webglOutDir)

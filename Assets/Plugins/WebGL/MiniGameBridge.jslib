@@ -1,18 +1,13 @@
 mergeInto(LibraryManager.library, {
-  $LCBridgeState: {
-    socket: null,
-    kind: 'browser',
-    targetObj: ''
-  },
-
   LC_WS_Connect: function (urlPtr, gameObjectPtr) {
     var url = UTF8ToString(urlPtr);
     var goName = UTF8ToString(gameObjectPtr);
-    LCBridgeState.targetObj = goName;
+    var st = (globalThis.__lcBridge = globalThis.__lcBridge || { socket: null, kind: 'browser', targetObj: '' });
+    st.targetObj = goName;
 
-    if (LCBridgeState.socket) {
-      try { LCBridgeState.socket.close(); } catch (e) {}
-      LCBridgeState.socket = null;
+    if (st.socket) {
+      try { st.socket.close(); } catch (e) {}
+      st.socket = null;
     }
 
     var mini = (typeof wx !== 'undefined' && wx.connectSocket) ? wx
@@ -22,9 +17,9 @@ mergeInto(LibraryManager.library, {
              : null;
 
     if (mini) {
-      LCBridgeState.kind = 'minigame';
+      st.kind = 'minigame';
       var task = mini.connectSocket({ url: url });
-      LCBridgeState.socket = task;
+      st.socket = task;
       task.onOpen(function () { SendMessage(goName, 'OnWebGLSocketOpen', ''); });
       task.onMessage(function (res) {
         if (res && typeof res.data === 'string') {
@@ -37,9 +32,9 @@ mergeInto(LibraryManager.library, {
     }
 
     if (typeof WebSocket !== 'undefined') {
-      LCBridgeState.kind = 'browser';
+      st.kind = 'browser';
       var ws = new WebSocket(url);
-      LCBridgeState.socket = ws;
+      st.socket = ws;
       ws.onopen = function () { SendMessage(goName, 'OnWebGLSocketOpen', ''); };
       ws.onmessage = function (ev) {
         if (typeof ev.data === 'string') {
@@ -56,13 +51,14 @@ mergeInto(LibraryManager.library, {
   },
 
   LC_WS_Send: function (msgPtr) {
-    if (!LCBridgeState.socket) return 0;
+    var st = globalThis.__lcBridge;
+    if (!st || !st.socket) return 0;
     var msg = UTF8ToString(msgPtr);
     try {
-      if (LCBridgeState.kind === 'minigame') {
-        LCBridgeState.socket.send({ data: msg });
-      } else if (LCBridgeState.socket.readyState === 1) {
-        LCBridgeState.socket.send(msg);
+      if (st.kind === 'minigame') {
+        st.socket.send({ data: msg });
+      } else if (st.socket.readyState === 1) {
+        st.socket.send(msg);
       }
       return 1;
     } catch (e) {
@@ -71,9 +67,10 @@ mergeInto(LibraryManager.library, {
   },
 
   LC_WS_Close: function () {
-    if (!LCBridgeState.socket) return;
-    try { LCBridgeState.socket.close(); } catch (e) {}
-    LCBridgeState.socket = null;
+    var st = globalThis.__lcBridge;
+    if (!st || !st.socket) return;
+    try { st.socket.close(); } catch (e) {}
+    st.socket = null;
   },
 
   LC_GetMiniGameCapsuleTopMargin: function () {

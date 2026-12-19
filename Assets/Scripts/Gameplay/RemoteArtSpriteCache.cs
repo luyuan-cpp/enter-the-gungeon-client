@@ -13,22 +13,22 @@ namespace LingChong.Gameplay
     public sealed class RemoteArtSpriteCache : MonoBehaviour
     {
         [SerializeField] private string artBaseUrl = "https://game.example.com/art";
+        [SerializeField] private Material sharedEntityMaterial;
 
         private readonly Dictionary<string, Sprite> _sprites = new Dictionary<string, Sprite>(32);
         private readonly Dictionary<string, List<Action<Sprite>>> _inFlight = new Dictionary<string, List<Action<Sprite>>>(16);
-        private Material _hitFlashRimMaterial;
         private Sprite _softCircleSprite;
 
         public Material SharedEntityMaterial
         {
             get
             {
-                if (_hitFlashRimMaterial == null)
+                if (sharedEntityMaterial == null)
                 {
                     var shader = Shader.Find("LingChong/DaoistSpriteHitFlashRim") ?? Shader.Find("Sprites/Default");
-                    _hitFlashRimMaterial = new Material(shader);
+                    sharedEntityMaterial = new Material(shader);
                 }
-                return _hitFlashRimMaterial;
+                return sharedEntityMaterial;
             }
         }
 
@@ -110,9 +110,12 @@ namespace LingChong.Gameplay
                 {
                     tex.filterMode = FilterMode.Bilinear;
                     tex.wrapMode = TextureWrapMode.Clamp;
+                    var rect = relativePath == "vfx/firecracker_barrage_sprites.png"
+                        ? new Rect(0f, tex.height * 0.5f, tex.width * 0.5f, tex.height * 0.5f)
+                        : new Rect(0f, 0f, tex.width, tex.height);
                     created = Sprite.Create(
                         tex,
-                        new Rect(0f, 0f, tex.width, tex.height),
+                        rect,
                         new Vector2(0.5f, 0.5f),
                         pixelsPerUnit
                     );

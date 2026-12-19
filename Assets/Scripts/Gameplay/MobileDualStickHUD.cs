@@ -1,6 +1,5 @@
 using System;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 using LingChong.InputSystemBridge;
 using LingChong.Network;
@@ -98,7 +97,7 @@ namespace LingChong.Gameplay
         {
             if (snap == null) return;
             if (roomBannerLabel != null)
-                roomBannerLabel.text = $"第 {snap.wave}/{snap.max_waves} 殿 · {snap.room_name}";
+                roomBannerLabel.text = $"ROOM {snap.wave}/{snap.max_waves} - {snap.phase.ToUpperInvariant()}";
             if (spiritShopPanel != null)
                 spiritShopPanel.SetActive(snap.phase == "intermission");
 
@@ -117,7 +116,7 @@ namespace LingChong.Gameplay
                 if (boss != null && boss.max_hp > 0f) bossHpSlider.value = Mathf.Clamp01(boss.hp / boss.max_hp);
             }
             if (bossNameLabel != null && boss != null)
-                bossNameLabel.text = $"{boss.name} · 阶段 {boss.boss_phase}";
+                bossNameLabel.text = $"NIAN WEALTH BOSS - PHASE {boss.boss_phase}";
 
             // Local player weapon, coins & dodge roll radial cooldown
             if (snap.players != null)
@@ -126,8 +125,8 @@ namespace LingChong.Gameplay
                 {
                     if (p.account_id != localAccountId) continue;
                     if (dodgeCooldownFill != null) dodgeCooldownFill.fillAmount = p.roll_cooldown_ratio;
-                    if (weaponLabel != null) weaponLabel.text = $"{p.weapon_name} T{p.weapon_tier}";
-                    if (coinLabel != null) coinLabel.text = $"铜钱 {p.coins}";
+                    if (weaponLabel != null) weaponLabel.text = $"{(string.IsNullOrEmpty(p.weapon_id) ? "SPIRIT_GUN" : p.weapon_id.ToUpperInvariant())} T{p.weapon_tier}";
+                    if (coinLabel != null) coinLabel.text = $"COINS {p.coins}";
                     break;
                 }
             }

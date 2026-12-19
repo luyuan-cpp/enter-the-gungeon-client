@@ -50,6 +50,10 @@ namespace LingChong.Gameplay
         {
             if (mainCamera == null) mainCamera = Camera.main;
             if (spriteCache == null) spriteCache = GetComponent<RemoteArtSpriteCache>();
+        }
+
+        private void Start()
+        {
             if (spriteCache != null)
             {
                 spriteCache.PreloadCoreGameplayArt();

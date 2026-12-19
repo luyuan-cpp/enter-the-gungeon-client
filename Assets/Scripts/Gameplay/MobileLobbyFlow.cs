@@ -30,14 +30,50 @@ namespace LingChong.Gameplay
         private void Awake()
         {
             _platform = PlatformServiceFactory.CreateDefault();
+            string customPlat = null, customBattleWs = null, customArt = null;
+            TryResolveEndpointsFromPageUrl(Application.absoluteURL, out customPlat, out customBattleWs, out customArt);
             if (networkClient != null)
             {
-                networkClient.Initialize(_platform);
+                networkClient.Initialize(_platform, customPlat, customBattleWs);
                 networkClient.OnSocketConnected += HandleSocketConnected;
                 networkClient.OnSocketDisconnected += HandleSocketDisconnected;
             }
+            if (!string.IsNullOrEmpty(customArt))
+            {
+                spriteCache?.SetArtBaseUrl(customArt);
+            }
             if (lobbyPanel != null) lobbyPanel.SetActive(true);
             if (hudRoot != null) hudRoot.SetActive(false);
+        }
+
+        private static void TryResolveEndpointsFromPageUrl(string absUrl, out string platUrl, out string battleWsUrl, out string artUrl)
+        {
+            platUrl = null;
+            battleWsUrl = null;
+            artUrl = null;
+            if (string.IsNullOrEmpty(absUrl) || !Uri.TryCreate(absUrl, UriKind.Absolute, out var uri)) return;
+            if (uri.Scheme != "http" && uri.Scheme != "https") return;
+
+            string origin = uri.GetLeftPart(UriPartial.Authority);
+            string wsScheme = uri.Scheme == "https" ? "wss" : "ws";
+            battleWsUrl = wsScheme + "://" + uri.Authority;
+            artUrl = origin + "/art";
+            platUrl = origin;
+
+            if (!string.IsNullOrEmpty(uri.Query))
+            {
+                var q = uri.Query.TrimStart('?').Split('&');
+                for (int i = 0; i < q.Length; i++)
+                {
+                    var kv = q[i].Split('=');
+                    if (kv.Length != 2) continue;
+                    var k = Uri.UnescapeDataString(kv[0]);
+                    var v = Uri.UnescapeDataString(kv[1]);
+                    if (k == "platform" && !string.IsNullOrEmpty(v)) platUrl = v;
+                    else if (k == "battle" && !string.IsNullOrEmpty(v)) battleWsUrl = v;
+                    else if (k == "art" && !string.IsNullOrEmpty(v)) artUrl = v;
+                }
+            }
         }
 
         private void OnDestroy()
@@ -57,12 +93,12 @@ namespace LingChong.Gameplay
 
         public void OnQuickMatchButtonClicked()
         {
-            SetStatus("正在连接平台服并匹配联机房间...");
+            SetStatus("CONNECTING TO PLATFORM & MATCHMAKING...");
             QuickStartOnlineCoop(
                 defaultNickname,
                 defaultTemplateCode,
-                uri => SetStatus("匹配成功，正在进入地宫..."),
-                err => SetStatus("连接失败: " + err)
+                uri => SetStatus("MATCH FOUND - ENTERING DUNGEON..."),
+                err => SetStatus("CONNECT ERROR: " + err)
             );
         }
 
@@ -70,12 +106,12 @@ namespace LingChong.Gameplay
         {
             if (lobbyPanel != null) lobbyPanel.SetActive(false);
             if (hudRoot != null) hudRoot.SetActive(true);
-            SetStatus($"已进入房间 {CurrentRoomId}");
+            SetStatus($"LIVE IN ROOM {CurrentRoomId}");
         }
 
         private void HandleSocketDisconnected(string reason)
         {
-            SetStatus("联机断开，自动重连中: " + reason);
+            SetStatus("DISCONNECTED - RECONNECTING: " + reason);
         }
 
         private void SetStatus(string msg)
