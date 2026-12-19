@@ -44,7 +44,10 @@ namespace LingChong.Feedback
         {
             if (cameraRig == null) return;
             float alpha = 1f - Mathf.Exp(-followSharpness * dt);
-            var desired = new Vector3(targetPos.x, targetPos.y, cameraRig.position.z);
+            // Clamp camera center gently inside 32x20 arena bounds so background never exposes dark margins
+            float clampedX = Mathf.Clamp(targetPos.x * 0.25f, -2.0f, 2.0f);
+            float clampedY = Mathf.Clamp(targetPos.y * 0.20f, -1.2f, 1.2f);
+            var desired = new Vector3(clampedX, clampedY, cameraRig.position.z);
             var smooth = Vector3.Lerp(cameraRig.position, desired, alpha);
 
             if (_trauma > 0f)

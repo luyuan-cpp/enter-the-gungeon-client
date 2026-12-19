@@ -266,6 +266,31 @@ namespace LingChong.Network
             onSuccess?.Invoke(dto);
         }
 
+        public string BattleHttpBaseUrl
+        {
+            get
+            {
+                var u = battleWsBaseUrl.TrimEnd('/');
+                if (u.StartsWith("wss://", StringComparison.OrdinalIgnoreCase)) return "https://" + u.Substring(6);
+                if (u.StartsWith("ws://", StringComparison.OrdinalIgnoreCase)) return "http://" + u.Substring(5);
+                return u;
+            }
+        }
+
+        public IEnumerator GetJson<TResp>(string path, Action<TResp> onSuccess, Action<string> onError, bool useBattleOrigin = false)
+        {
+            var root = (useBattleOrigin ? BattleHttpBaseUrl : platformBaseUrl).TrimEnd('/');
+            var url = $"{root}{path}";
+            using var req = UnityWebRequest.Get(url);
+            yield return req.SendWebRequest();
+            if (req.result != UnityWebRequest.Result.Success)
+            {
+                onError?.Invoke(req.error);
+                yield break;
+            }
+            onSuccess?.Invoke(JsonUtility.FromJson<TResp>(req.downloadHandler.text));
+        }
+
         public IEnumerator PostJson<TResp>(string path, string flatJsonBody, Action<TResp> onSuccess, Action<string> onError)
         {
             var url = $"{platformBaseUrl.TrimEnd('/')}{path}";

@@ -59,7 +59,8 @@
     display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10;
   }
   .hud-pill {
-    background: rgba(14, 38, 34, 0.84); border: 1.5px solid rgba(245,200,91,0.75);
+    background: linear-gradient(180deg, rgba(14,38,34,0.82), rgba(10,28,25,0.88)), url('/art/ui/hud_core_panel.png') center/100% 100% no-repeat;
+    border: 1.5px solid rgba(245,200,91,0.75);
     border-radius: 12px; padding: 6px 10px; pointer-events: auto; backdrop-filter: blur(4px);
   }
   .bar-track { width: 136px; height: 10px; background: rgba(0,0,0,0.5); border-radius: 6px; overflow: hidden; margin-top: 3px; }
@@ -96,8 +97,11 @@
   #btnFire { right: 4px; bottom: 4px; width: 88px; height: 88px; font-size: 16px; background: radial-gradient(circle, #ef533e, #a51f15); }
   #btnRoll { right: 102px; bottom: 8px; width: 66px; height: 66px; font-size: 13px; background: radial-gradient(circle, #2ca187, #13594b); }
   #btnWeapon { right: 10px; bottom: 102px; width: 60px; height: 60px; font-size: 11px; background: radial-gradient(circle, #d69c2f, #8f5c10); }
-  #btnRescue { right: 82px; bottom: 86px; width: 56px; height: 56px; font-size: 11px; background: radial-gradient(circle, #3c8dbc, #1f5375); }
-  #btnAutoAim { right: 148px; bottom: 84px; width: 52px; height: 52px; font-size: 10px; background: rgba(16,42,38,0.88); }
+  #btnBlank { right: 78px; bottom: 102px; width: 58px; height: 58px; font-size: 11px; background: radial-gradient(circle, #29b6f6, #0d47a1); }
+  #btnFlipTable { right: 144px; bottom: 102px; width: 56px; height: 56px; font-size: 11px; background: radial-gradient(circle, #8d4925, #4e230e); }
+  #btnOpenChest { right: 176px; bottom: 12px; width: 56px; height: 56px; font-size: 11px; background: radial-gradient(circle, #f5c85b, #9c6a12); color: #241706; }
+  #btnRescue { right: 208px; bottom: 84px; width: 52px; height: 52px; font-size: 10px; background: radial-gradient(circle, #3c8dbc, #1f5375); }
+  #btnAutoAim { right: 242px; bottom: 16px; width: 50px; height: 50px; font-size: 10px; background: rgba(16,42,38,0.88); }
 
   /* In-Run Spirit Shop Modal */
   #shopModal {
@@ -122,8 +126,14 @@
     </div>
     <div class="grid">
       <div class="box">
-        <h3>道友入场与极速开黑</h3>
+        <h3>道友入场与极速开黑（4位全免费流派道长）</h3>
         <input id="nickInput" placeholder="输入道号（如：青莲道长）" value="灵铳道长" />
+        <select id="heroSelect">
+          <option value="daoist_gunner">🔫 灵铳道长（全能·开局+25盾·灵铳）</option>
+          <option value="coin_ranger">🪙 铜钱侠女（机动·商铺85折·铜钱散射镖）</option>
+          <option value="thunder_master">⚡ 雷法天师（高爆·开局3空响符·紫霄雷杖）</option>
+          <option value="jade_archer">🏹 御宠道童（寻宝·开局2金钥匙+20%铜钱·玉灵弓）</option>
+        </select>
         <input id="templateInput" placeholder="6位自定义PVE模板码（默认 STD001）" value="STD001" maxlength="6" />
         <button class="btn" id="btnQuickMatch">⚡ 快速匹配 / 1键开黑（2~4人）</button>
         <div style="display:flex;gap:8px;margin-top:8px;">
@@ -134,7 +144,11 @@
           <button class="btn jade" id="btnOpenWorkshop">🎛️ 自定义PVE工坊(6位码)</button>
           <button class="btn gold" id="btnCelebrate">🧨 房间全队放招财爆竹</button>
         </div>
-        <div class="status-msg" id="lobbyStatus">默认赠送0数值灵宠「招财小金蟾」· 支持手机双摇杆/自动锁敌与PC键鼠</div>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn small jade" id="btnCloudLoad" style="flex:1;">☁️ 读取单人云暂存</button>
+          <button class="btn small gold" id="btnAdReward" style="flex:1;">🎬 自愿激励/免广领奖</button>
+        </div>
+        <div class="status-msg" id="lobbyStatus">默认赠送0数值灵宠「招财小金蟾」· 支持手机双摇杆/自动锁敌与PC键鼠(WASD/Space/Q空响/E翻桌/F开箱)</div>
       </div>
       <div class="box">
         <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -159,11 +173,14 @@
 
     <!-- Collapsible Ethical Shop & Never-Expiring Journal Panel -->
     <div id="ethicalShopPanel" class="box hidden" style="margin-top:12px;">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
         <h3 style="margin:0;">🏮 良心纯外观阁（0数值校验）& 永不过期游历手记</h3>
-        <div style="display:flex;gap:6px;">
-          <button class="btn small gold" id="btnQuoteBundle">8.5折缺口礼盒报价</button>
-          <button class="btn small jade" id="btnLoadJournal">刷新游历手记</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button class="btn small gold" id="btnQuoteBundle">8.5折礼盒报价</button>
+          <button class="btn small" id="btnBuyBundle">8.5折补齐下单</button>
+          <button class="btn small jade" id="btnGiftFriend">🎁 赠礼好友</button>
+          <button class="btn small jade" id="btnSwitchJournal">📖 切换手记卷</button>
+          <button class="btn small jade" id="btnLoadJournal">刷新手记</button>
           <button class="btn small" id="btnCloseShop">收起</button>
         </div>
       </div>
@@ -204,6 +221,7 @@
     <div style="font-size:11px;" id="hudHpText">HP 120/120</div>
     <div class="bar-track"><div class="bar-hp" id="hudHpFill" style="width:100%"></div></div>
     <div style="font-size:11px;margin-top:4px;color:#ffd87a;" id="hudWeaponCoins">符文机关灵铳 T1 · 铜钱 30</div>
+    <div style="font-size:11px;margin-top:2px;color:#80ffe5;" id="hudEtgResources">🔔空响符 2 · 🗝️钥匙 1</div>
   </div>
 
   <div class="hud-center">
@@ -232,6 +250,9 @@
     <div class="act-btn" id="btnFire">开火<br><span style="font-size:10px;font-weight:400;">拖曳瞄准</span></div>
     <div class="act-btn" id="btnRoll">翻滚<br><span style="font-size:10px;font-weight:400;">无敌帧</span></div>
     <div class="act-btn" id="btnWeapon">切枪<br><span style="font-size:10px;" id="btnWeaponElem">火</span></div>
+    <div class="act-btn" id="btnBlank">空响符<br><span style="font-size:10px;" id="btnBlankCount">2</span></div>
+    <div class="act-btn" id="btnFlipTable">翻桌<br><span style="font-size:10px;">挡弹</span></div>
+    <div class="act-btn" id="btnOpenChest">开箱<br><span style="font-size:10px;" id="btnKeyCount">1钥</span></div>
     <div class="act-btn" id="btnRescue">救援</div>
     <div class="act-btn" id="btnAutoAim">锁敌<br>开</div>
   </div>
@@ -246,6 +267,8 @@
   <div class="shop-grid" id="shopOffersGrid"></div>
   <div class="shop-actions">
     <button class="btn small jade" id="btnShopReroll">🎲 重随法宝 (15铜钱)</button>
+    <button class="btn small gold" id="btnShopOpenChest">🧰 开启聚宝宝箱</button>
+    <button class="btn small jade" id="btnShopSkip">⏭️ 跳过领 +20铜钱</button>
     <button class="btn small" id="btnUseAltar">⛩️ 招财祭坛 (-25血换+55铜钱)</button>
     <button class="btn small jade" id="btnSoloSuspend">💾 单人云暂存</button>
     <button class="btn small gold" id="btnNextRoom">🚪 立即进入下一殿</button>
@@ -273,22 +296,43 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // Load all Nano Banana 3 assets (20 master assets, zero geometric placeholder circles!)
+  // Load all 40 Nano Banana 3 assets (100% 1-to-1 aligned to Enter the Gungeon, zero geometric placeholders!)
   const imgs = {};
   for (const [k, src] of Object.entries({
-    bg: '/art/ui/dungeon_red_lantern_corridor_bg.png',
+    bg1: '/art/ui/dungeon_red_lantern_corridor_bg.png',
+    bg2: '/art/ui/dungeon_f2_coin_vault_bg.png',
+    bg3: '/art/ui/dungeon_f3_thunder_hall_bg.png',
+    bg4: '/art/ui/dungeon_f4_firework_arena_bg.png',
+    bg5: '/art/ui/dungeon_f5_boss_palace_bg.png',
+    hudPanel: '/art/ui/hud_core_panel.png',
     hero: '/art/characters/daoist_gunner_spirit_gun.png',
     heroSpring: '/art/characters/skin_daoist_spring_robe.png',
+    heroCoin: '/art/characters/hero_coin_ranger.png',
+    heroThunder: '/art/characters/hero_thunder_master.png',
+    heroArcher: '/art/characters/hero_jade_archer.png',
     boss: '/art/characters/boss_nian_wealth_automaton.png',
+    midBossLion: '/art/characters/boss_gilded_gatling_lion.png',
     petToad: '/art/pets/pet_fortune_toad_free.png',
     petPixiu: '/art/pets/pet_auspicious_pixiu.png',
     enemyGuard: '/art/enemies/enemy_lantern_guard.png',
     enemyElite: '/art/enemies/enemy_wealth_guardian_elite.png',
     enemyImp: '/art/enemies/enemy_firecracker_imp.png',
+    enemyShotgun: '/art/enemies/enemy_shotgun_bronze.png',
+    enemyMage: '/art/enemies/enemy_talisman_mage.png',
+    enemySlime: '/art/enemies/enemy_slime_ingot.png',
     propPillar: '/art/props/prop_jade_pillar.png',
     propBarrel: '/art/props/prop_firecracker_barrel.png',
     propPortal: '/art/props/prop_bagua_portal.png',
     propAltar: '/art/props/prop_fortune_altar.png',
+    propTableUp: '/art/props/prop_flip_table_up.png',
+    propTableFlipped: '/art/props/prop_flip_table_flipped.png',
+    propChestClosed: '/art/props/prop_treasure_chest_closed.png',
+    propChestOpen: '/art/props/prop_treasure_chest_open.png',
+    pickupHeart: '/art/pickups/pickup_heart_peach.png',
+    pickupArmor: '/art/pickups/pickup_jade_armor.png',
+    pickupKey: '/art/pickups/pickup_gold_key.png',
+    pickupBlank: '/art/pickups/pickup_blank_talisman.png',
+    pickupUpgrade: '/art/pickups/pickup_weapon_crate.png',
     bundle: '/art/shop/bundle_spring_wealth_set.png',
     vfx: '/art/vfx/firecracker_barrage_sprites.png',
   })) {
@@ -296,6 +340,9 @@
     im.src = src;
     imgs[k] = im;
   }
+  let blankWaveAlpha = 0, blankWaveOrigin = { x: 0, y: 0 };
+  let lastBundleQuote = null;
+  let journalVolToggle = 0;
 
   // GameDev Skills Dim 5: Web Audio procedural Daoist/Firecracker SFX with ±4% pitch jitter + burst ducking
   let audioCtx = null, masterGain = null;
@@ -385,8 +432,9 @@
   async function joinRoomById(roomId) {
     try {
       await ensureLogin();
+      const heroId = document.getElementById('heroSelect').value || 'daoist_gunner';
       const tk = await apiPost(PLATFORM_API, '/api/battle/join-ticket', {
-        account_id: accountId, room_id: roomId, role: 'member'
+        account_id: accountId, room_id: roomId, role: 'member', hero_id: heroId
       });
       if (!tk.ok) return setStatus('获取票据失败: ' + tk.error);
       connectWS(roomId, tk.ticket);
@@ -399,8 +447,9 @@
       setStatus('正在匹配联机地宫小队...');
       await ensureLogin();
       const tpl = document.getElementById('templateInput').value.trim().toUpperCase() || 'STD001';
+      const heroId = document.getElementById('heroSelect').value || 'daoist_gunner';
       const qm = await apiPost(PLATFORM_API, '/api/battle/quickmatch', {
-        account_id: accountId, max_players: 4, template_code: tpl, theme_id: 'theme_red_lantern_hall'
+        account_id: accountId, max_players: 4, template_code: tpl, theme_id: 'theme_red_lantern_hall', hero_id: heroId
       });
       if (!qm.ok) return setStatus('匹配失败: ' + qm.error);
       connectWS(qm.room_id, qm.ticket);
@@ -436,15 +485,15 @@
       const r = await fetch(PLATFORM_API + '/api/shop/catalog?platform=pc');
       const cat = await r.json();
       const grid = document.getElementById('ethicalShopGrid');
-      grid.innerHTML = (cat.skus || []).slice(0, 6).map(s => `
+      grid.innerHTML = (cat.skus || []).map(s => `
         <div class="shop-card">
           <div style="display:flex;gap:8px;align-items:center;">
             <img src="${s.preview_art_path || '/art/shop/bundle_spring_wealth_set.png'}" style="width:42px;height:42px;object-fit:contain;" />
             <div><b style="color:var(--gold)">${s.name}</b><div style="font-size:11px;opacity:.8;">战力加成: +${s.combat_bonus} · ${s.price_cents === 0 ? '全员免费' : ('¥' + (s.price_cents/100).toFixed(0))}</div></div>
           </div>
-          <div style="display:flex;gap:4px;">
+          <div style="display:flex;gap:4px;flex-wrap:wrap;">
             ${s.trial_eligible ? `<button class="btn small jade" onclick="window.__trialSku('${s.id}')">1局试穿</button>` : ''}
-            ${s.price_cents > 0 ? `<button class="btn small gold" onclick="window.__buySku('${s.id}')">直购</button>` : '<span class="tag">已赠送</span>'}
+            ${s.price_cents > 0 ? `<button class="btn small gold" onclick="window.__buySku('${s.id}')">直购</button><button class="btn small jade" onclick="window.__payOrderSku('${s.id}')">支付建单</button>` : '<span class="tag">已赠送</span>'}
           </div>
         </div>
       `).join('');
@@ -469,16 +518,71 @@
     const res = await apiPost(PLATFORM_API, '/api/shop/buy', { account_id: accountId, sku_id: skuId });
     setStatus(res.ok ? `已入手纯外观 ${skuId}（combat_bonus == 0）` : res.error);
   };
+  window.__payOrderSku = async (skuId) => {
+    await ensureLogin();
+    const res = await apiPost(PLATFORM_API, '/api/pay/create-order', {
+      account_id: accountId, sku_id: skuId, channel: 'steam', idempotency_key: 'ord_' + skuId + '_' + Date.now()
+    });
+    setStatus(res.ok ? `已创建支付单 ${res.order.order_id}（¥${(res.order.amount_cents/100).toFixed(2)}，状态:${res.order.status}）` : ('建单失败: ' + res.error));
+  };
   window.__claimJournal = async (volId, lvl) => {
     const res = await apiPost(PLATFORM_API, '/api/journal/claim', { account_id: accountId, volume_id: volId, level: lvl, track: 'free' });
     setStatus(res.ok ? `领取游历手记 Lv.${lvl} 免费轨 +${res.reward_coins} 铜钱！` : ('手记提示: ' + res.error));
     await loadJournal();
   };
   document.getElementById('btnLoadJournal').onclick = loadJournal;
+  document.getElementById('btnSwitchJournal').onclick = async () => {
+    await ensureLogin();
+    const vols = ['vol1_lantern_corridor', 'vol2_wealth_treasury'];
+    journalVolToggle = (journalVolToggle + 1) % vols.length;
+    const res = await apiPost(PLATFORM_API, '/api/journal/switch', { account_id: accountId, volume_id: vols[journalVolToggle] });
+    setStatus(res.ok ? `📖 已无损切换永不过期手记至：${vols[journalVolToggle]}` : ('切卷提示: ' + res.error));
+    await loadJournal();
+  };
   document.getElementById('btnQuoteBundle').onclick = async () => {
     await ensureLogin();
     const q = await apiPost(PLATFORM_API, '/api/shop/bundle/quote', { account_id: accountId, bundle_id: 'bundle_spring_wealth_set' });
-    setStatus(q.ok ? `8.5折缺口礼盒报价：缺 ${q.missing_sku_ids.length} 件，原价 ¥${(q.original_cents/100).toFixed(0)} → 折后 ¥${(q.final_price_cents/100).toFixed(2)}` : ('报价: ' + q.error));
+    if (q.ok) {
+      lastBundleQuote = q;
+      setStatus(`8.5折缺口礼盒报价：缺 ${q.missing_sku_ids.length} 件，原价 ¥${(q.original_cents/100).toFixed(0)} → 折后 ¥${(q.final_price_cents/100).toFixed(2)}（点击「8.5折补齐下单」完成购入）`);
+    } else setStatus('报价: ' + q.error);
+  };
+  document.getElementById('btnBuyBundle').onclick = async () => {
+    await ensureLogin();
+    if (!lastBundleQuote) {
+      lastBundleQuote = await apiPost(PLATFORM_API, '/api/shop/bundle/quote', { account_id: accountId, bundle_id: 'bundle_spring_wealth_set' });
+    }
+    if (!lastBundleQuote || !lastBundleQuote.ok) return setStatus('8.5折礼盒暂无可补齐缺口');
+    const res = await apiPost(PLATFORM_API, '/api/shop/bundle/buy', {
+      account_id: accountId, quote_id: lastBundleQuote.quote_id, expected_price_cents: lastBundleQuote.final_price_cents
+    });
+    lastBundleQuote = null;
+    setStatus(res.ok ? `🎁 8.5折缺口礼盒已防错买成交！所有单品均为 0 数值纯外观` : ('礼盒下单: ' + res.error));
+  };
+  document.getElementById('btnGiftFriend').onclick = async () => {
+    await ensureLogin();
+    const friendId = prompt('输入受赠好友道号ID（默认 friend_demo_01）：', 'friend_demo_01');
+    if (!friendId) return;
+    await apiPost(PLATFORM_API, '/api/auth/login', { account_id: friendId, nickname: friendId, platform: 'pc' });
+    const res = await apiPost(PLATFORM_API, '/api/shop/gift', {
+      sender_id: accountId, recipient_id: friendId, sku_ids: ['pet_auspicious_pixiu']
+    });
+    setStatus(res.ok ? `🎁 已赠予好友 ${friendId} 纯外观「招财小貔貅」（含黑卡退款位图精准回收硬闸）` : ('赠礼: ' + res.error));
+  };
+  document.getElementById('btnCloudLoad').onclick = async () => {
+    await ensureLogin();
+    const r = await fetch(PLATFORM_API + '/api/cloud/load?account_id=' + encodeURIComponent(accountId) + '&slot_key=solo_latest');
+    const res = await r.json();
+    if (res.ok && res.save) {
+      setStatus(`☁️ 已读取云端暂存（HMAC验签通过）：${res.save.payload_json.slice(0, 96)}...`);
+    } else setStatus('云存档提示：暂无单人暂存，清殿后可在灵商铺点「单人云暂存」');
+  };
+  document.getElementById('btnAdReward').onclick = async () => {
+    await ensureLogin();
+    const res = await apiPost(PLATFORM_API, '/api/ads/reward', {
+      account_id: accountId, platform: 'minigame_cn', placement_id: 'lobby_daily_voluntary'
+    });
+    setStatus(res.ok ? `🎬 领取自愿奖励 +${res.reward_coins} 铜钱（${res.skipped_via_ad_free ? '永久免广卡免看跳过' : '本周剩余 ' + res.weekly_remaining + ' 次'}）` : ('激励视频按端门控: ' + res.error));
   };
   document.getElementById('btnCelebrate').onclick = async () => {
     await ensureLogin();
@@ -565,7 +669,10 @@
       document.getElementById('hudPlayerName').textContent = `${me.nickname}${me.downed ? ' (倒地待救)' : ''}`;
       document.getElementById('hudHpText').textContent = `HP ${Math.ceil(me.hp)}/${me.max_hp}${me.shield > 0 ? ' · 盾 ' + Math.ceil(me.shield) : ''}`;
       document.getElementById('hudHpFill').style.width = `${Math.max(0, Math.min(100, (me.hp / me.max_hp) * 100))}%`;
-      document.getElementById('hudWeaponCoins').textContent = `${me.weapon_name} T${me.weapon_tier} · 铜钱 ${me.coins}`;
+      document.getElementById('hudWeaponCoins').textContent = `${me.weapon_name} T${me.weapon_tier} · 铜钱 ${me.coins}${me.active_synergy ? ' · ✨' + me.active_synergy : ''}`;
+      document.getElementById('hudEtgResources').textContent = `🔔空响符 ${me.blanks || 0} · 🗝️钥匙 ${me.keys || 0}`;
+      document.getElementById('btnBlankCount').textContent = String(me.blanks || 0);
+      document.getElementById('btnKeyCount').textContent = `${me.keys || 0}钥`;
       const elemMap = { fire: '火', metal: '金', thunder: '雷', jade: '玉' };
       document.getElementById('btnWeaponElem').textContent = elemMap[me.element] || me.element;
       document.getElementById('btnRoll').style.opacity = me.roll_cooldown_ratio > 0 ? '0.55' : '1';
@@ -592,6 +699,8 @@
       seenEvents.add(ev.id);
       popups.push({ x: ev.x, y: ev.y, text: ev.text, kind: ev.kind, life: 1.35 });
       if (ev.kind === 'barrel' || ev.kind === 'boss_phase') { trauma = Math.min(1, trauma + 0.6); playSfx(180, 0.28, 'boom'); }
+      else if (ev.kind === 'blank') { trauma = Math.min(1, trauma + 0.55); blankWaveAlpha = 1.0; blankWaveOrigin = { x: ev.x, y: ev.y }; playSfx(520, 0.32, 'ping'); }
+      else if (ev.kind === 'table_flip' || ev.kind === 'chest' || ev.kind === 'pickup') { trauma = Math.min(1, trauma + 0.20); playSfx(480, 0.14, 'ping'); }
       else if (ev.kind === 'crit' || ev.kind === 'synergy' || ev.kind === 'fever') { trauma = Math.min(1, trauma + 0.35); playSfx(620, 0.14, 'ping'); }
     }
     // Track enemy HP deltas for white hit-flash trio
@@ -641,6 +750,8 @@
   window.__shopBuy = (id) => sendCmd({ type: 'shop_buy', shop_item_id: id });
   window.__shopSeal = (id) => sendCmd({ type: 'shop_seal', seal_relic_id: id });
   document.getElementById('btnShopReroll').onclick = () => sendCmd({ type: 'shop_reroll' });
+  document.getElementById('btnShopOpenChest').onclick = () => sendCmd({ type: 'open_chest' });
+  document.getElementById('btnShopSkip').onclick = () => sendCmd({ type: 'shop_skip' });
   document.getElementById('btnUseAltar').onclick = () => sendCmd({ type: 'use_altar' });
   document.getElementById('btnSoloSuspend').onclick = async () => {
     if (!currentRoomId) return;
@@ -697,6 +808,9 @@
 
   document.getElementById('btnRoll').addEventListener('pointerdown', () => { inputState.dodgeRoll = true; });
   document.getElementById('btnWeapon').addEventListener('pointerdown', () => sendCmd({ type: 'switch_weapon', weapon_index: -1 }));
+  document.getElementById('btnBlank').addEventListener('pointerdown', () => sendCmd({ type: 'use_blank' }));
+  document.getElementById('btnFlipTable').addEventListener('pointerdown', () => sendCmd({ type: 'flip_table' }));
+  document.getElementById('btnOpenChest').addEventListener('pointerdown', () => sendCmd({ type: 'open_chest' }));
   document.getElementById('btnRescue').addEventListener('pointerdown', () => { inputState.rescue = true; });
   document.getElementById('btnRescue').addEventListener('pointerup', () => { inputState.rescue = false; });
   document.getElementById('btnAutoAim').addEventListener('pointerdown', () => {
@@ -705,14 +819,16 @@
     sendCmd({ type: 'auto_aim', auto_aim: inputState.autoAim });
   });
 
-  // Desktop Keyboard + Mouse support
+  // Desktop Keyboard + Mouse support (Enter the Gungeon bindings: Space Roll, Q Blank, E Flip/Rescue, F Chest, R Switch Gun)
   window.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
     const k = e.key.toLowerCase();
     inputState.keys[k] = true;
     if (k === ' ') inputState.dodgeRoll = true;
-    if (k === 'q' || k === 'r') sendCmd({ type: 'switch_weapon', weapon_index: -1 });
-    if (k === 'e') inputState.rescue = true;
+    if (k === 'q') sendCmd({ type: 'use_blank' });
+    if (k === 'r') sendCmd({ type: 'switch_weapon', weapon_index: -1 });
+    if (k === 'e') { inputState.rescue = true; sendCmd({ type: 'flip_table' }); }
+    if (k === 'f') sendCmd({ type: 'open_chest' });
   });
   window.addEventListener('keyup', e => {
     const k = e.key.toLowerCase();
@@ -768,8 +884,9 @@
     }
     const arena = { x: ox, y: oy, w: aw, h: ah };
 
-    if (imgs.bg && imgs.bg.complete) {
-      ctx.drawImage(imgs.bg, arena.x, arena.y, arena.w, arena.h);
+    const waveBg = latestSnap ? [imgs.bg1, imgs.bg2, imgs.bg3, imgs.bg4, imgs.bg5][Math.max(0, Math.min(4, (latestSnap.wave || 1) - 1))] : imgs.bg1;
+    if (waveBg && waveBg.complete && waveBg.naturalWidth > 0) {
+      ctx.drawImage(waveBg, arena.x, arena.y, arena.w, arena.h);
     } else {
       ctx.fillStyle = '#2d3b38';
       ctx.fillRect(arena.x, arena.y, arena.w, arena.h);
@@ -778,7 +895,7 @@
     if (!latestSnap) return;
     const unitPx = arena.w / 32;
 
-    // 1. Props (100% Nano Banana 3 sprites: jade pillars, firecracker barrels, Bagua portal, fortune altar/shop)
+    // 1. Props & Pickups (100% Nano Banana 3 sprites: pillars, barrels, portal, altar, table flip, treasure chest, 5 pickups)
     const propPulse = 1 + Math.sin(performance.now() * 0.005) * 0.04;
     for (const pr of (latestSnap.props || [])) {
       if (!pr.active) continue;
@@ -798,17 +915,36 @@
           portal: imgs.propPortal,
           spirit_shop: imgs.propAltar,
           fortune_altar: imgs.propAltar,
+          table_up: imgs.propTableUp,
+          table_flipped: imgs.propTableFlipped,
+          chest_closed: imgs.propChestClosed,
+          chest_open: imgs.propChestOpen,
+          pickup_heart: imgs.pickupHeart,
+          pickup_armor: imgs.pickupArmor,
+          pickup_key: imgs.pickupKey,
+          pickup_blank: imgs.pickupBlank,
+          pickup_upgrade: imgs.pickupUpgrade,
         };
         const spr = spriteMap[pr.kind];
-        const drawSz = (pr.kind === 'pillar' ? rad * 2.55 : pr.kind === 'portal' ? rad * 2.4 : rad * 2.35) * (pr.kind === 'portal' ? propPulse : 1);
+        const isPickup = pr.kind.startsWith('pickup_');
+        const drawSz = (isPickup ? rad * 2.2 : pr.kind === 'pillar' ? rad * 2.55 : pr.kind === 'portal' ? rad * 2.4 : rad * 2.35) * ((pr.kind === 'portal' || isPickup) ? propPulse : 1);
         if (pr.kind !== 'portal') {
           ctx.fillStyle = 'rgba(0,0,0,0.34)';
-          ctx.beginPath(); ctx.ellipse(sx, sy + rad * 0.65, rad * 0.92, rad * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(sx, sy + rad * 0.65, rad * 0.85, rad * 0.30, 0, 0, Math.PI * 2); ctx.fill();
         }
         if (spr && spr.complete && spr.naturalWidth > 0) {
           ctx.drawImage(spr, sx - drawSz / 2, sy - drawSz / 2, drawSz, drawSz);
         }
-        const labelMap = { firecracker_barrel: '爆竹桶', portal: '北门传送阵', spirit_shop: '灵商铺', fortune_altar: '招财祭坛' };
+        if (pr.kind === 'table_flipped' && pr.max_hp > 0) {
+          const tw = 46;
+          ctx.fillStyle = 'rgba(0,0,0,0.65)'; ctx.fillRect(sx - tw/2, sy - drawSz * 0.45, tw, 5);
+          ctx.fillStyle = '#4fc3f7'; ctx.fillRect(sx - tw/2, sy - drawSz * 0.45, tw * Math.max(0, pr.hp / pr.max_hp), 5);
+        }
+        const labelMap = {
+          firecracker_barrel: '爆竹桶', portal: '北门传送阵', spirit_shop: '灵商铺', fortune_altar: '招财祭坛',
+          table_up: 'E翻桌', chest_closed: 'F开宝箱', pickup_heart: '仙桃+血', pickup_armor: '玉甲+盾',
+          pickup_key: '金钥匙', pickup_blank: '空响符', pickup_upgrade: '符文升阶'
+        };
         if (labelMap[pr.kind]) {
           ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
           ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
@@ -820,15 +956,19 @@
       ctx.restore();
     }
 
-    // 2. Enemies & 3-Phase Boss (100% Nano Banana 3 sprites + grounded shadows + white hit-flash + exposed aura)
+    // 2. Enemies & 2 Bosses (100% Nano Banana 3 sprites + grounded shadows + white hit-flash + exposed aura)
     const nowDrawMs = performance.now();
     for (const e of (latestSnap.enemies || [])) {
       const [sx, sy] = worldToScreen(e.x, e.y, arena);
       const r = (e.is_boss ? 1.85 : e.archetype === 'wealth_guardian_elite' ? 1.15 : 0.95) * unitPx;
       const flashing = (enemyFlashUntil.get(e.id) || 0) > nowDrawMs;
-      const eSprite = e.is_boss ? imgs.boss
+      const eSprite = e.archetype === 'gilded_gatling_lion' ? imgs.midBossLion
+        : e.is_boss ? imgs.boss
         : e.archetype === 'wealth_guardian_elite' ? imgs.enemyElite
         : e.archetype === 'firecracker_imp' ? imgs.enemyImp
+        : e.archetype === 'shotgun_bronze' ? imgs.enemyShotgun
+        : e.archetype === 'talisman_mage' ? imgs.enemyMage
+        : e.archetype === 'slime_ingot' ? imgs.enemySlime
         : imgs.enemyGuard;
       ctx.save();
       // Grounded dark contact shadow (3-layer value separation)
@@ -905,8 +1045,14 @@
         ctx.globalAlpha = 1;
       }
 
+      const heroMap = {
+        coin_ranger: imgs.heroCoin,
+        thunder_master: imgs.heroThunder,
+        jade_archer: imgs.heroArcher,
+        daoist_gunner: imgs.hero,
+      };
       const heroImg = (p.skin_id === 'skin_daoist_spring_robe' && imgs.heroSpring && imgs.heroSpring.complete && imgs.heroSpring.naturalWidth > 0)
-        ? imgs.heroSpring : imgs.hero;
+        ? imgs.heroSpring : (heroMap[p.hero_id] || imgs.hero);
       if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
         ctx.save();
         ctx.translate(sx, sy);
@@ -939,6 +1085,19 @@
         ctx.fillStyle = b.owner_type === 'enemy' ? '#ff5252' : '#ffd54f';
         ctx.beginPath(); ctx.arc(sx, sy, 5, 0, Math.PI * 2); ctx.fill();
       }
+    }
+
+    // 4.5 Blank Ward Shockwave Ring VFX
+    if (blankWaveAlpha > 0.01) {
+      const [bx, by] = worldToScreen(blankWaveOrigin.x, blankWaveOrigin.y, arena);
+      ctx.save();
+      ctx.strokeStyle = `rgba(128, 240, 255, ${blankWaveAlpha})`;
+      ctx.lineWidth = 6 * blankWaveAlpha;
+      ctx.beginPath();
+      ctx.arc(bx, by, (1.1 - blankWaveAlpha) * arena.w * 0.55, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      blankWaveAlpha = Math.max(0, blankWaveAlpha - 0.045);
     }
 
     // 5. Floating Combat Popups

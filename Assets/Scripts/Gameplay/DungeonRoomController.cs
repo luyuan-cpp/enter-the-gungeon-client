@@ -31,6 +31,7 @@ namespace LingChong.Gameplay
         [SerializeField] private float lerpSpeed = 16f;
 
         private string _localAccountId;
+        private string _currentFloorBgKey;
         private RoomSnapshotDto _latest;
         private long _inputSeq;
         private float _inputAccum;
@@ -61,19 +62,21 @@ namespace LingChong.Gameplay
             }
         }
 
-        private void BindArenaBackground()
+        private void BindArenaBackground(string bgKey = "ui/dungeon_red_lantern_corridor_bg.png")
         {
-            if (arenaBgRenderer == null || spriteCache == null) return;
-            spriteCache.GetOrLoadSprite("ui/dungeon_red_lantern_corridor_bg.png", sp =>
+            if (arenaBgRenderer == null || spriteCache == null || string.IsNullOrEmpty(bgKey)) return;
+            if (_currentFloorBgKey == bgKey && arenaBgRenderer.sprite != null) return;
+            _currentFloorBgKey = bgKey;
+            spriteCache.GetOrLoadSprite(bgKey, sp =>
             {
-                if (arenaBgRenderer == null || sp == null) return;
+                if (arenaBgRenderer == null || sp == null || _currentFloorBgKey != bgKey) return;
                 arenaBgRenderer.sprite = sp;
                 arenaBgRenderer.sortingOrder = -100;
-                // Fit 32x20 world arena dimensions cleanly
+                // Slightly oversize (36x22.5) so camera follow & trauma shake never expose dark edges
                 var sz = sp.bounds.size;
                 if (sz.x > 0.01f && sz.y > 0.01f)
                 {
-                    arenaBgRenderer.transform.localScale = new Vector3(32f / sz.x, 20f / sz.y, 1f);
+                    arenaBgRenderer.transform.localScale = new Vector3(36f / sz.x, 22.5f / sz.y, 1f);
                 }
             }, pixelsPerUnit: 100f);
         }
@@ -223,10 +226,14 @@ namespace LingChong.Gameplay
         private void HandleSnapshot(RoomSnapshotDto snap)
         {
             _latest = snap;
+            if (!string.IsNullOrEmpty(snap.floor_bg_key))
+            {
+                BindArenaBackground(snap.floor_bg_key);
+            }
             mobileHud?.ApplySnapshotToMobileHud(snap, _localAccountId);
             _activeKeys.Clear();
 
-            // 1. Arena Props (pillars, barrels, portal, spirit shop, fortune altar, hazard zones)
+            // 1. Arena Props & EtG Floor Pickups
             if (snap.props != null)
             {
                 for (int i = 0; i < snap.props.Length; i++)
@@ -242,16 +249,26 @@ namespace LingChong.Gameplay
                         "portal" => "props/prop_bagua_portal.png",
                         "spirit_shop" => "props/prop_fortune_altar.png",
                         "fortune_altar" => "props/prop_fortune_altar.png",
+                        "table_up" => "props/prop_flip_table_up.png",
+                        "table_flipped" => "props/prop_flip_table_flipped.png",
+                        "chest_closed" => "props/prop_treasure_chest_closed.png",
+                        "chest_open" => "props/prop_treasure_chest_open.png",
+                        "pickup_heart" => "pickups/pickup_heart_peach.png",
+                        "pickup_armor" => "pickups/pickup_jade_armor.png",
+                        "pickup_key" => "pickups/pickup_gold_key.png",
+                        "pickup_blank" => "pickups/pickup_blank_talisman.png",
+                        "pickup_upgrade" => "pickups/pickup_weapon_crate.png",
                         _ => "__hazard__"
                     };
-                    float sc = pr.kind == "hazard_zone" ? pr.radius * 2f : Mathf.Max(0.95f, pr.radius * 0.95f);
+                    bool isPickup = pr.kind != null && pr.kind.StartsWith("pickup_");
+                    float sc = pr.kind == "hazard_zone" ? pr.radius * 2f : isPickup ? 0.48f : Mathf.Max(0.85f, pr.radius * 0.90f);
                     _activeKeys.Add(key);
                     _targetPositions[key] = pos;
-                    AcquirePooledEntity(key, pos, sc, art, pr.kind == "hazard_zone" ? -20 : 0, pr.kind != "hazard_zone" && pr.kind != "portal");
+                    AcquirePooledEntity(key, pos, sc, art, pr.kind == "hazard_zone" ? -20 : isPickup ? 8 : 0, pr.kind != "hazard_zone" && pr.kind != "portal");
                 }
             }
 
-            // 2. Players & 0-stat Auspicious Companion Pets
+            // 2. Players (4 aligned heroes + festive skin) & 0-stat Auspicious Companion Pets
             if (snap.players != null)
             {
                 for (int i = 0; i < snap.players.Length; i++)
@@ -261,7 +278,13 @@ namespace LingChong.Gameplay
                     var key = "p_" + p.account_id;
                     string skinArt = p.skin_id == "skin_daoist_spring_robe"
                         ? "characters/skin_daoist_spring_robe.png"
-                        : "characters/daoist_gunner_spirit_gun.png";
+                        : p.hero_id switch
+                        {
+                            "coin_ranger" => "characters/hero_coin_ranger.png",
+                            "thunder_master" => "characters/hero_thunder_master.png",
+                            "jade_archer" => "characters/hero_jade_archer.png",
+                            _ => "characters/daoist_gunner_spirit_gun.png"
+                        };
                     _activeKeys.Add(key);
                     _targetPositions[key] = pos;
                     AcquirePooledEntity(key, pos, 0.72f, skinArt, 20, true);
@@ -299,9 +322,13 @@ namespace LingChong.Gameplay
                     var e = snap.enemies[i];
                     var pos = new Vector3(e.x, e.y, 0f);
                     var key = "e_" + e.id;
-                    string enemyArt = e.is_boss ? "characters/boss_nian_wealth_automaton.png"
+                    string enemyArt = e.archetype == "gilded_gatling_lion" ? "characters/boss_gilded_gatling_lion.png"
+                        : e.is_boss ? "characters/boss_nian_wealth_automaton.png"
                         : e.archetype == "wealth_guardian_elite" ? "enemies/enemy_wealth_guardian_elite.png"
                         : e.archetype == "firecracker_imp" ? "enemies/enemy_firecracker_imp.png"
+                        : e.archetype == "shotgun_bronze" ? "enemies/enemy_shotgun_bronze.png"
+                        : e.archetype == "talisman_mage" ? "enemies/enemy_talisman_mage.png"
+                        : e.archetype == "slime_ingot" ? "enemies/enemy_slime_ingot.png"
                         : "enemies/enemy_lantern_guard.png";
                     _activeKeys.Add(key);
                     _targetPositions[key] = pos;
@@ -353,7 +380,7 @@ namespace LingChong.Gameplay
                             feelFeedback.DuckBgmForBurst();
                         }
                     }
-                    else if (ev.kind == "boss_phase" || ev.kind == "fever")
+                    else if (ev.kind == "boss_phase" || ev.kind == "fever" || ev.kind == "blank")
                     {
                         feelFeedback.AddTrauma(0.65f);
                         feelFeedback.DuckBgmForBurst("BGMVolumeDb", -10f, 0.35f, 0.55f);
@@ -365,6 +392,11 @@ namespace LingChong.Gameplay
         private void Update()
         {
             if (!_sessionActive || networkClient == null || !networkClient.IsConnected || inputRouter == null) return;
+            // Enter the Gungeon keyboard bindings: Q Blank, E Flip Table, F Open Chest
+            if (Input.GetKeyDown(KeyCode.Q)) networkClient.SendInput(new ClientInputDto { type = "use_blank" });
+            if (Input.GetKeyDown(KeyCode.E)) networkClient.SendInput(new ClientInputDto { type = "flip_table" });
+            if (Input.GetKeyDown(KeyCode.F)) networkClient.SendInput(new ClientInputDto { type = "open_chest" });
+
             _inputAccum += Time.deltaTime;
             if (_inputAccum < InputSendIntervalSec) return;
             _inputAccum -= InputSendIntervalSec;

@@ -138,9 +138,37 @@ namespace LingChong.Network
     }
 
     [Serializable]
+    public sealed class GenericOkDto
+    {
+        public bool ok;
+        public string error;
+        public string code;
+        public int reward_coins;
+        public int weekly_remaining;
+        public bool skipped_via_ad_free;
+        public float reward_cap_ratio;
+    }
+
+    [Serializable]
+    public sealed class CloudSaveSlotDto
+    {
+        public string slot_key;
+        public string payload_json;
+        public long saved_at;
+    }
+
+    [Serializable]
+    public sealed class CloudLoadResponseDto
+    {
+        public bool ok;
+        public CloudSaveSlotDto save;
+        public string error;
+    }
+
+    [Serializable]
     public sealed class ClientInputDto
     {
-        public string type; // "input" | "ping" | "switch_weapon" | "shop_buy" | "shop_reroll" | "shop_seal" | "next_room" | "auto_aim"
+        public string type; // "input" | "ping" | "switch_weapon" | "shop_buy" | "shop_reroll" | "shop_seal" | "shop_skip" | "use_altar" | "use_blank" | "flip_table" | "open_chest" | "select_hero" | "next_room" | "auto_aim"
         public long seq;
         public float move_x;
         public float move_y;
@@ -152,6 +180,7 @@ namespace LingChong.Network
         public int weapon_index;
         public string shop_item_id;
         public string seal_relic_id;
+        public string hero_id;
         public bool auto_aim;
     }
 
@@ -179,8 +208,13 @@ namespace LingChong.Network
         public float rescue_progress;
         public bool connected;
         public bool auto_aim;
+        public string hero_id;
         public string skin_id;
         public string pet_id;
+        public int blanks;
+        public int keys;
+        public string active_synergy;
+        public float shop_discount;
         public string[] relics;
         public int kills;
         public int coins;
@@ -225,6 +259,8 @@ namespace LingChong.Network
         public float x;
         public float y;
         public float radius;
+        public float hp;
+        public float max_hp;
         public bool active;
     }
 
@@ -256,6 +292,7 @@ namespace LingChong.Network
         public string type;
         public string room_id;
         public string room_name;
+        public string floor_bg_key;
         public string template_code;
         public long tick;
         public int wave;
