@@ -273,14 +273,22 @@
   window.addEventListener('resize', resize);
   resize();
 
-  // Load Nano Banana 3 assets (all backed by .generation.json provenance receipts)
+  // Load all Nano Banana 3 assets (20 master assets, zero geometric placeholder circles!)
   const imgs = {};
   for (const [k, src] of Object.entries({
     bg: '/art/ui/dungeon_red_lantern_corridor_bg.png',
     hero: '/art/characters/daoist_gunner_spirit_gun.png',
+    heroSpring: '/art/characters/skin_daoist_spring_robe.png',
     boss: '/art/characters/boss_nian_wealth_automaton.png',
     petToad: '/art/pets/pet_fortune_toad_free.png',
     petPixiu: '/art/pets/pet_auspicious_pixiu.png',
+    enemyGuard: '/art/enemies/enemy_lantern_guard.png',
+    enemyElite: '/art/enemies/enemy_wealth_guardian_elite.png',
+    enemyImp: '/art/enemies/enemy_firecracker_imp.png',
+    propPillar: '/art/props/prop_jade_pillar.png',
+    propBarrel: '/art/props/prop_firecracker_barrel.png',
+    propPortal: '/art/props/prop_bagua_portal.png',
+    propAltar: '/art/props/prop_fortune_altar.png',
     bundle: '/art/shop/bundle_spring_wealth_set.png',
     vfx: '/art/vfx/firecracker_barrage_sprites.png',
   })) {
@@ -770,88 +778,109 @@
     if (!latestSnap) return;
     const unitPx = arena.w / 32;
 
-    // 1. Props (pillars, barrels, hazards, portal, spirit shop)
+    // 1. Props (100% Nano Banana 3 sprites: jade pillars, firecracker barrels, Bagua portal, fortune altar/shop)
+    const propPulse = 1 + Math.sin(performance.now() * 0.005) * 0.04;
     for (const pr of (latestSnap.props || [])) {
       if (!pr.active) continue;
       const [sx, sy] = worldToScreen(pr.x, pr.y, arena);
       const rad = pr.radius * unitPx;
       ctx.save();
-      if (pr.kind === 'pillar') {
-        ctx.fillStyle = 'rgba(42, 68, 62, 0.88)';
-        ctx.strokeStyle = '#f5c85b'; ctx.lineWidth = 2.5;
+      if (pr.kind === 'hazard_zone') {
+        ctx.fillStyle = 'rgba(255, 110, 40, 0.24)';
+        ctx.strokeStyle = '#ff9100';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
         ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (pr.kind === 'firecracker_barrel') {
-        ctx.fillStyle = '#d93b2b'; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff5d6'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('爆竹', sx, sy + 4);
-      } else if (pr.kind === 'hazard_zone') {
-        ctx.fillStyle = 'rgba(255, 110, 40, 0.30)'; ctx.strokeStyle = '#ff9100'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      } else if (pr.kind === 'portal') {
-        ctx.fillStyle = 'rgba(60, 230, 180, 0.38)'; ctx.strokeStyle = '#7effd4'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('北门传送阵', sx, sy + 4);
-      } else if (pr.kind === 'spirit_shop') {
-        ctx.fillStyle = 'rgba(245, 200, 91, 0.28)'; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#fff3c4'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('灵商铺', sx, sy + 4);
-      } else if (pr.kind === 'fortune_altar') {
-        ctx.fillStyle = 'rgba(217, 59, 43, 0.35)'; ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 2.5;
-        ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.fillStyle = '#ffe082'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('招财祭坛', sx, sy + 4);
+      } else {
+        const spriteMap = {
+          pillar: imgs.propPillar,
+          firecracker_barrel: imgs.propBarrel,
+          portal: imgs.propPortal,
+          spirit_shop: imgs.propAltar,
+          fortune_altar: imgs.propAltar,
+        };
+        const spr = spriteMap[pr.kind];
+        const drawSz = (pr.kind === 'pillar' ? rad * 2.55 : pr.kind === 'portal' ? rad * 2.4 : rad * 2.35) * (pr.kind === 'portal' ? propPulse : 1);
+        if (pr.kind !== 'portal') {
+          ctx.fillStyle = 'rgba(0,0,0,0.34)';
+          ctx.beginPath(); ctx.ellipse(sx, sy + rad * 0.65, rad * 0.92, rad * 0.34, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        if (spr && spr.complete && spr.naturalWidth > 0) {
+          ctx.drawImage(spr, sx - drawSz / 2, sy - drawSz / 2, drawSz, drawSz);
+        }
+        const labelMap = { firecracker_barrel: '爆竹桶', portal: '北门传送阵', spirit_shop: '灵商铺', fortune_altar: '招财祭坛' };
+        if (labelMap[pr.kind]) {
+          ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+          ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
+          ctx.fillStyle = pr.kind === 'portal' ? '#7effd4' : '#ffe6a8';
+          ctx.strokeText(labelMap[pr.kind], sx, sy + drawSz * 0.44);
+          ctx.fillText(labelMap[pr.kind], sx, sy + drawSz * 0.44);
+        }
       }
       ctx.restore();
     }
 
-    // 2. Enemies & 3-Phase Boss (with Nano Banana 3 Boss Sprite, 3-layer grounded shadow & white hit-flash)
+    // 2. Enemies & 3-Phase Boss (100% Nano Banana 3 sprites + grounded shadows + white hit-flash + exposed aura)
     const nowDrawMs = performance.now();
     for (const e of (latestSnap.enemies || [])) {
       const [sx, sy] = worldToScreen(e.x, e.y, arena);
-      const r = (e.is_boss ? 1.85 : 0.85) * unitPx;
+      const r = (e.is_boss ? 1.85 : e.archetype === 'wealth_guardian_elite' ? 1.15 : 0.95) * unitPx;
       const flashing = (enemyFlashUntil.get(e.id) || 0) > nowDrawMs;
+      const eSprite = e.is_boss ? imgs.boss
+        : e.archetype === 'wealth_guardian_elite' ? imgs.enemyElite
+        : e.archetype === 'firecracker_imp' ? imgs.enemyImp
+        : imgs.enemyGuard;
       ctx.save();
       // Grounded dark contact shadow (3-layer value separation)
       ctx.fillStyle = 'rgba(0,0,0,0.42)';
-      ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.72, r * 0.85, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.72, r * 0.85, r * 0.30, 0, 0, Math.PI * 2); ctx.fill();
 
-      if (e.is_boss && imgs.boss && imgs.boss.complete) {
-        const bSize = r * 2.3;
+      // Exposed +35% crit halo ring under feet
+      if (e.exposed) {
+        ctx.strokeStyle = '#ffee58';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.ellipse(sx, sy + r * 0.65, r * 0.95, r * 0.42, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+
+      if (eSprite && eSprite.complete && eSprite.naturalWidth > 0) {
+        const bSize = r * 2.35;
         ctx.save();
         ctx.translate(sx, sy);
-        if (flashing) ctx.scale(1.10, 0.90); // Hit squash
-        ctx.drawImage(imgs.boss, -bSize / 2, -bSize / 2, bSize, bSize);
-        if (flashing || e.exposed) {
-          ctx.globalCompositeOperation = 'source-atop';
-          ctx.fillStyle = flashing ? 'rgba(255,255,255,0.65)' : 'rgba(255,235,59,0.35)';
-          ctx.fillRect(-bSize / 2, -bSize / 2, bSize, bSize);
+        if (flashing) ctx.scale(1.12, 0.88); // Hit-feedback squash
+        else {
+          const idleBob = Math.sin(nowDrawMs * 0.007 + sx) * 0.03;
+          ctx.scale(1 + idleBob, 1 - idleBob);
+        }
+        ctx.drawImage(eSprite, -bSize / 2, -bSize / 2, bSize, bSize);
+        if (flashing) {
+          ctx.filter = 'brightness(2.4)';
+          ctx.globalAlpha = 0.75;
+          ctx.drawImage(eSprite, -bSize / 2, -bSize / 2, bSize, bSize);
         }
         ctx.restore();
-      } else {
-        ctx.fillStyle = flashing ? '#ffffff' : (e.exposed ? '#ffeb3b' : '#c62828');
-        ctx.strokeStyle = e.exposed ? '#ffffff' : '#f5c85b';
-        ctx.lineWidth = e.exposed ? 4 : 2.5;
-        ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
       // HP Bar & Name
-      const bw = r * 2.2;
-      ctx.fillStyle = 'rgba(0,0,0,0.65)';
-      ctx.fillRect(sx - bw / 2, sy - r - 12, bw, 6);
+      const bw = Math.max(48, r * 2.1);
+      ctx.fillStyle = 'rgba(0,0,0,0.70)';
+      ctx.fillRect(sx - bw / 2, sy - r - 14, bw, 6);
       ctx.fillStyle = e.exposed ? '#ffee58' : '#ef5350';
-      ctx.fillRect(sx - bw / 2, sy - r - 12, bw * Math.max(0, e.hp / e.max_hp), 6);
-      ctx.fillStyle = '#fff8e1'; ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(e.exposed ? '破绽 +35%!' : (e.name || '傀儡'), sx, sy - r - 16);
+      ctx.fillRect(sx - bw / 2, sy - r - 14, bw * Math.max(0, e.hp / e.max_hp), 6);
+      ctx.fillStyle = e.exposed ? '#ffee58' : '#fff8e1';
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
+      ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
+      const label = e.exposed ? '破绽 +35%!' : (e.name || '红灯傀儡');
+      ctx.strokeText(label, sx, sy - r - 18);
+      ctx.fillText(label, sx, sy - r - 18);
       if (e.element_mark) {
-        ctx.fillStyle = '#80ffe5'; ctx.fillText(`[${e.element_mark}]`, sx, sy + r + 13);
+        ctx.fillStyle = '#80ffe5';
+        ctx.strokeText(`[${e.element_mark}]`, sx, sy + r + 14);
+        ctx.fillText(`[${e.element_mark}]`, sx, sy + r + 14);
       }
       ctx.restore();
     }
 
-    // 3. Players (Nano Banana 3 Hero + Grounded Shadow + 0-stat Auspicious Pet Toad/PiXiu)
+    // 3. Players (Nano Banana 3 Default / Spring Robe Skin + Grounded Shadow + 0-stat Auspicious Pet Toad/PiXiu)
     for (const p of (latestSnap.players || [])) {
       const [sx, sy] = worldToScreen(p.x, p.y, arena);
       const size = 2.1 * unitPx;
@@ -864,11 +893,8 @@
       const petImg = p.pet_id === 'pet_auspicious_pixiu' ? imgs.petPixiu : imgs.petToad;
       const petSize = size * 0.56;
       const petBob = Math.sin(nowDrawMs * 0.006) * 3;
-      if (petImg && petImg.complete) {
+      if (petImg && petImg.complete && petImg.naturalWidth > 0) {
         ctx.drawImage(petImg, sx - size * 0.85, sy + size * 0.02 + petBob, petSize, petSize);
-      } else {
-        ctx.fillStyle = '#ffd54f'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
-        ctx.beginPath(); ctx.arc(sx - size * 0.55, sy + size * 0.25, unitPx * 0.34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
 
       // Dodge-roll Bagua protective spirit aura
@@ -879,22 +905,24 @@
         ctx.globalAlpha = 1;
       }
 
-      if (imgs.hero && imgs.hero.complete) {
+      const heroImg = (p.skin_id === 'skin_daoist_spring_robe' && imgs.heroSpring && imgs.heroSpring.complete && imgs.heroSpring.naturalWidth > 0)
+        ? imgs.heroSpring : imgs.hero;
+      if (heroImg && heroImg.complete && heroImg.naturalWidth > 0) {
         ctx.save();
         ctx.translate(sx, sy);
         if (p.rolling) ctx.scale(1.16, 0.84); // 4-phase squash-stretch on dodge roll burst
         if (p.facing_x < -0.1) ctx.scale(-1, 1);
         if (p.downed) ctx.globalAlpha = 0.45;
-        ctx.drawImage(imgs.hero, -size / 2, -size / 2, size, size);
+        ctx.drawImage(heroImg, -size / 2, -size / 2, size, size);
         ctx.restore();
-      } else {
-        ctx.fillStyle = p.account_id === accountId ? '#26a69a' : '#42a5f5';
-        ctx.beginPath(); ctx.arc(sx, sy, unitPx * 0.75, 0, Math.PI * 2); ctx.fill();
       }
 
       ctx.fillStyle = p.account_id === accountId ? '#ffe082' : '#b2ebf2';
+      ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 3;
       ctx.font = 'bold 11px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(p.downed ? `${p.nickname}(待救援)` : p.nickname, sx, sy - size * 0.52);
+      const pName = p.downed ? `${p.nickname}(待救援)` : p.nickname;
+      ctx.strokeText(pName, sx, sy - size * 0.52);
+      ctx.fillText(pName, sx, sy - size * 0.52);
       ctx.restore();
     }
 

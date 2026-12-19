@@ -88,6 +88,9 @@ namespace LingChong.Gameplay
         public void OnShopSealPressed(string relicId) =>
             OnCommandAction?.Invoke(new ClientInputDto { type = "shop_seal", seal_relic_id = relicId });
 
+        public void OnUseAltarPressed() =>
+            OnCommandAction?.Invoke(new ClientInputDto { type = "use_altar" });
+
         public void OnEnterNextRoomPressed() =>
             OnCommandAction?.Invoke(new ClientInputDto { type = "next_room" });
 
